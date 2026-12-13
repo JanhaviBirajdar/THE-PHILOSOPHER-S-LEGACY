@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -8,22 +8,24 @@ import { useGameStore } from '../../core/game-state/useGameStore';
 import { audioEngine } from '../../audio/AudioEngine';
 import { eventBus } from '../../core/event-system/EventBus';
 import { CollectibleItem } from '../interactions/InteractiveProp';
+import { getForestGroundTexture, getStoneTexture, getWoodTexture } from '../materials/ProceduralTextures';
+import { VolumetricBeam } from '../materials/CinematicAtmosphere';
 
 const FOREST_TREES: [number, number, number][] = [
-  [-12, 16, 1.3],
-  [12, 16, 1.2],
-  [-15, 8, 1.4],
-  [14, 9, 1.15],
-  [-18, -2, 1.35],
-  [17, -3, 1.25],
-  [-14, -12, 1.3],
-  [15, -13, 1.2],
-  [-9, -20, 1.1],
-  [10, -21, 1.3],
-  [-21, 14, 1.2],
-  [21, 12, 1.4],
-  [-20, -18, 1.35],
-  [20, -19, 1.25],
+  [-12, 16, 1.35],
+  [12, 16, 1.25],
+  [-15, 8, 1.45],
+  [14, 9, 1.2],
+  [-18, -2, 1.4],
+  [17, -3, 1.3],
+  [-14, -12, 1.35],
+  [15, -13, 1.25],
+  [-9, -20, 1.15],
+  [10, -21, 1.35],
+  [-21, 14, 1.25],
+  [21, 12, 1.45],
+  [-20, -18, 1.4],
+  [20, -19, 1.3],
 ];
 
 const THORN_ZONES: [number, number, number][] = [
@@ -38,11 +40,14 @@ export const ForbiddenForestEnv: React.FC = () => {
   const clue1 = useGameStore((s) => Boolean(s.storyFlags.forest_clue_1));
   const clue2 = useGameStore((s) => Boolean(s.storyFlags.forest_clue_2));
 
+  const groundTex = useMemo(() => getForestGroundTexture(12, 12), []);
+  const barkTex = useMemo(() => getWoodTexture(1, 4, '#241811'), []);
+  const stoneTex = useMemo(() => getStoneTexture(3, 3, '#30343a'), []);
+
   const hazardCooldownRef = useRef(0);
   const stagRef = useRef<THREE.Group>(null);
   const mistRef = useRef<THREE.Mesh>(null);
 
-  // Register Mist Barrier (Ventus disperses it)
   useEffect(() => {
     const clearMist = () => {
       const s = useGameStore.getState();
@@ -74,11 +79,10 @@ export const ForbiddenForestEnv: React.FC = () => {
     };
   }, []);
 
-  // Register 2 Forest Clues
   useEffect(() => {
     const u1 = worldRegistry.registerInteractable({
       id: 'forest_clue_west',
-      label: clue1 ? 'West Rune Recorded' : 'Inspect Mossy Rune Stone',
+      label: clue1 ? 'West Rune Recorded' : 'Inspect Mossy Rune Monolith',
       position: new THREE.Vector3(-10, 1.0, -4),
       radius: 3.0,
       enabled: true,
@@ -94,7 +98,7 @@ export const ForbiddenForestEnv: React.FC = () => {
     });
     const u2 = worldRegistry.registerInteractable({
       id: 'forest_clue_east',
-      label: clue2 ? 'East Rune Recorded' : 'Inspect Glowing Hollow',
+      label: clue2 ? 'East Rune Recorded' : 'Inspect Ancient Hollow Stone',
       position: new THREE.Vector3(10.5, 1.0, -12),
       radius: 3.0,
       enabled: true,
@@ -104,7 +108,7 @@ export const ForbiddenForestEnv: React.FC = () => {
           audioEngine.playChime(1.2);
           s.setStoryFlag('forest_clue_2', true);
           s.incrementQuestObjective('q_ch6_forest', 'obj_forest_clues', 1);
-          s.pushToast('Forest Clue II', '"Only a pure-hearted wizard can pass the Chess & Winged Key."', 'quest');
+          s.pushToast('Forest Clue II', '"Only a pure-hearted mage may pass the Chess & Winged Key."', 'quest');
         }
       },
     });
@@ -114,7 +118,6 @@ export const ForbiddenForestEnv: React.FC = () => {
     };
   }, [clue1, clue2]);
 
-  // Register Mossback Stag-Guardian Rescue
   useEffect(() => {
     return worldRegistry.registerInteractable({
       id: 'forest_stag_guardian',
@@ -130,20 +133,19 @@ export const ForbiddenForestEnv: React.FC = () => {
           s.setStoryFlag('forest_stag_rescued', true);
           s.befriendCreature('sylvan_stag');
           s.completeQuestObjective('q_ch6_forest', 'obj_rescue_stag');
-          s.pushToast('Stag-Guardian Healed!', 'The Guardian opens the Hidden Cave to the Sunken Chambers ahead!', 'quest');
+          s.pushToast('Stag-Guardian Healed!', 'The Guardian opens the Hidden Cavern to the Sunken Chambers ahead!', 'quest');
           s.saveGame(false);
         } else {
-          s.pushToast('Stag-Guardian', 'Its mossy antlers glow warmly, wishing you courage.', 'info');
+          s.pushToast('Stag-Guardian', 'Its silver-moss antlers glow softly, wishing you courage.', 'info');
         }
       },
     });
   }, [stagRescued]);
 
-  // Register Hidden Cave Entrance -> Chapter 7 (Sunken Chambers)
   useEffect(() => {
     return worldRegistry.registerInteractable({
       id: 'forest_cave_portal',
-      label: stagRescued ? 'Descend into the Sunken Chambers → Chapter VII' : 'Sealed Cavern Entrance (Rescue the Stag-Guardian)',
+      label: stagRescued ? 'Descend into the Sunken Chambers → Chapter VII' : 'Sealed Cavern Mouth (Rescue the Stag-Guardian)',
       position: new THREE.Vector3(0, 1.5, -24),
       radius: 3.8,
       enabled: true,
@@ -164,13 +166,12 @@ export const ForbiddenForestEnv: React.FC = () => {
     const t = state.clock.elapsedTime;
 
     if (stagRef.current) {
-      stagRef.current.position.y = Math.sin(t * 2) * 0.05;
+      stagRef.current.position.y = Math.sin(t * 1.8) * 0.04;
     }
     if (mistRef.current && !mistCleared) {
-      mistRef.current.position.y = 2.0 + Math.sin(t * 1.5) * 0.15;
+      mistRef.current.position.y = 2.0 + Math.sin(t * 1.4) * 0.14;
     }
 
-    // Shadow Briar hazard proximity check
     if (hazardCooldownRef.current > 0) {
       hazardCooldownRef.current -= dt;
     } else {
@@ -185,57 +186,57 @@ export const ForbiddenForestEnv: React.FC = () => {
     }
   });
 
-  const sparkleCount = quality === 'low' ? 30 : quality === 'medium' ? 75 : 130;
+  const sparkleCount = quality === 'low' ? 20 : quality === 'medium' ? 50 : 95;
 
   return (
     <group>
-      <color attach="background" args={['#061114']} />
-      <fog attach="fog" args={['#07171c', 16, 54]} />
-      <ambientLight intensity={0.4} color="#6ee7b7" />
-      <directionalLight position={[-12, 24, 10]} intensity={1.0} color="#a7f3d0" castShadow={quality !== 'low'} />
+      {/* Cold Moonlit Thick Woodland Fog */}
+      <color attach="background" args={['#050a0d']} />
+      <fogExp2 attach="fog" args={['#081014', 0.045]} />
+      <ambientLight intensity={0.25} color="#7fa39c" />
+      <directionalLight position={[-12, 26, 10]} intensity={1.0} color="#a9c6d9" castShadow={quality !== 'low'} />
 
-      {/* Mossy Forest Ground */}
-      <RigidBody type="fixed" colliders={false} friction={0.85}>
+      {/* Slanted Moonlight Canopy Beams */}
+      <VolumetricBeam position={[-3, 7, 10]} rotation={[0.2, 0, -0.22]} color="#9ab8d4" height={15} radius={3.2} opacity={0.05} />
+      <VolumetricBeam position={[3, 7, -14]} rotation={[0.15, 0, 0.25]} color="#9ab8d4" height={15} radius={3.2} opacity={0.055} />
+
+      {/* Natural Forest Earth Floor */}
+      <RigidBody type="fixed" colliders={false} friction={0.88}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[62, 62]} />
-          <meshStandardMaterial color="#10251c" roughness={0.95} />
+          <meshStandardMaterial map={groundTex.map} bumpMap={groundTex.bumpMap} bumpScale={0.05} roughness={0.96} />
         </mesh>
         <CuboidCollider args={[31, 0.5, 31]} position={[0, -0.5, 0]} />
       </RigidBody>
 
-      {/* Perimeter Forest Boundary */}
       <RigidBody type="fixed">
-        <mesh position={[-25, 2.5, 0]} visible={false}>
-          <boxGeometry args={[1, 6, 60]} />
-        </mesh>
-        <mesh position={[25, 2.5, 0]} visible={false}>
-          <boxGeometry args={[1, 6, 60]} />
-        </mesh>
-        <mesh position={[0, 2.5, 26]} visible={false}>
-          <boxGeometry args={[52, 6, 1]} />
-        </mesh>
-        <mesh position={[0, 2.5, -27]} visible={false}>
-          <boxGeometry args={[52, 6, 1]} />
-        </mesh>
+        <mesh position={[-25, 2.5, 0]} visible={false}><boxGeometry args={[1, 6, 60]} /></mesh>
+        <mesh position={[25, 2.5, 0]} visible={false}><boxGeometry args={[1, 6, 60]} /></mesh>
+        <mesh position={[0, 2.5, 26]} visible={false}><boxGeometry args={[52, 6, 1]} /></mesh>
+        <mesh position={[0, 2.5, -27]} visible={false}><boxGeometry args={[52, 6, 1]} /></mesh>
       </RigidBody>
 
-      {/* Ancient Pine Trees */}
+      {/* Towering Gnarled Forest Pines & Roots */}
       {FOREST_TREES.map(([x, z, sc], idx) => (
         <group key={idx} position={[x, 0, z]} scale={sc}>
           <RigidBody type="fixed">
-            <mesh position={[0, 2.2, 0]} castShadow>
-              <cylinderGeometry args={[0.35, 0.55, 4.4, 8]} />
-              <meshStandardMaterial color="#2a1d15" roughness={0.95} />
+            <mesh position={[0, 2.5, 0]} castShadow>
+              <cylinderGeometry args={[0.32, 0.62, 5.0, 9]} />
+              <meshStandardMaterial map={barkTex.map} bumpMap={barkTex.bumpMap} bumpScale={0.05} roughness={0.95} />
             </mesh>
           </RigidBody>
-          <mesh position={[0, 5.4, 0]} castShadow>
-            <coneGeometry args={[2.3, 5.5, 7]} />
-            <meshStandardMaterial color="#0f3325" roughness={0.9} />
+          <mesh position={[0, 5.2, 0]} castShadow>
+            <coneGeometry args={[2.3, 4.4, 8]} />
+            <meshStandardMaterial color="#102119" roughness={0.94} />
+          </mesh>
+          <mesh position={[0, 7.3, 0]} castShadow>
+            <coneGeometry args={[1.65, 3.8, 8]} />
+            <meshStandardMaterial color="#13261d" roughness={0.94} />
           </mesh>
         </group>
       ))}
 
-      {/* Bioluminescent Glowing Mushrooms */}
+      {/* Subtle Nocturnal Glowing Forest Flora */}
       {[
         [-4, 12],
         [4.5, 7],
@@ -244,19 +245,19 @@ export const ForbiddenForestEnv: React.FC = () => {
         [-5, -16],
       ].map(([x, z], idx) => (
         <group key={idx} position={[x, 0, z]}>
-          <mesh position={[0, 0.25, 0]}>
-            <cylinderGeometry args={[0.08, 0.12, 0.5, 8]} />
-            <meshStandardMaterial color="#cbd5e1" />
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[0.06, 0.1, 0.44, 8]} />
+            <meshStandardMaterial color="#9ea8a4" />
           </mesh>
-          <mesh position={[0, 0.52, 0]}>
-            <sphereGeometry args={[0.32, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-            <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={1.8} />
+          <mesh position={[0, 0.46, 0]}>
+            <sphereGeometry args={[0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+            <meshStandardMaterial color="#6ca39e" emissive="#3d7873" emissiveIntensity={1.4} />
           </mesh>
-          <pointLight position={[0, 0.8, 0]} color="#22d3ee" intensity={2.2} distance={7} decay={2} />
+          <pointLight position={[0, 0.75, 0]} color="#7ab5ae" intensity={1.8} distance={6.5} decay={2} />
         </group>
       ))}
 
-      {/* Shadow Mist Barrier (Ventus clears it) */}
+      {/* Shadow Mist Barrier */}
       {!mistCleared && (
         <group position={[0, 0, 2]}>
           <RigidBody type="fixed" colliders={false}>
@@ -264,13 +265,7 @@ export const ForbiddenForestEnv: React.FC = () => {
           </RigidBody>
           <mesh ref={mistRef} position={[0, 2.0, 0]}>
             <boxGeometry args={[22, 4.2, 0.9]} />
-            <meshStandardMaterial
-              color="#4c1d95"
-              emissive="#6d28d9"
-              emissiveIntensity={1.1}
-              transparent
-              opacity={0.62}
-            />
+            <meshStandardMaterial color="#271e38" emissive="#422c63" emissiveIntensity={0.85} transparent opacity={0.68} />
           </mesh>
         </group>
       )}
@@ -278,86 +273,71 @@ export const ForbiddenForestEnv: React.FC = () => {
       {/* Shadow Briar Hazard Patches */}
       {THORN_ZONES.map(([x, y, z], idx) => (
         <group key={idx} position={[x, y, z]}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-            <circleGeometry args={[2.1, 18]} />
-            <meshStandardMaterial color="#4c0519" emissive="#be123c" emissiveIntensity={0.9} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+            <circleGeometry args={[2.0, 18]} />
+            <meshStandardMaterial color="#2b0b12" emissive="#6e1627" emissiveIntensity={0.75} />
           </mesh>
-          <pointLight position={[0, 0.6, 0]} color="#f43f5e" intensity={2.5} distance={6} />
+          <pointLight position={[0, 0.6, 0]} color="#a32b41" intensity={2.0} distance={6} />
         </group>
       ))}
 
-      {/* Forest Clues */}
-      <mesh position={[-10, 0.7, -4]} castShadow>
-        <boxGeometry args={[0.9, 1.4, 0.9]} />
-        <meshStandardMaterial color="#334155" emissive={clue1 ? '#34d399' : '#38bdf8'} emissiveIntensity={0.8} />
+      {/* Carved Rune Clue Monoliths */}
+      <mesh position={[-10, 0.75, -4]} castShadow>
+        <boxGeometry args={[0.9, 1.5, 0.9]} />
+        <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.04} emissive={clue1 ? '#4d8c5a' : '#5e88b5'} emissiveIntensity={0.65} />
       </mesh>
-      <mesh position={[10.5, 0.7, -12]} castShadow>
+      <mesh position={[10.5, 0.75, -12]} castShadow>
         <dodecahedronGeometry args={[0.65, 0]} />
-        <meshStandardMaterial color="#334155" emissive={clue2 ? '#34d399' : '#fbbf24'} emissiveIntensity={0.9} />
+        <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.04} emissive={clue2 ? '#4d8c5a' : '#b58438'} emissiveIntensity={0.65} />
       </mesh>
 
-      {/* Mossback Stag-Guardian (Original 3D Creature) */}
+      {/* Mossback Stag-Guardian */}
       <group ref={stagRef} position={[0, 0, -15.5]}>
         <RigidBody type="fixed">
-          <mesh position={[0, 1.1, 0]} castShadow>
-            <boxGeometry args={[0.7, 0.7, 1.5]} />
-            <meshStandardMaterial color="#6b4f3a" roughness={0.85} />
+          <mesh position={[0, 1.05, 0]} castShadow>
+            <boxGeometry args={[0.65, 0.65, 1.45]} />
+            <meshStandardMaterial color="#4f3b2c" roughness={0.88} />
           </mesh>
         </RigidBody>
-        {/* Neck & Head */}
-        <mesh position={[0, 1.75, 0.65]} rotation={[-0.35, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.16, 0.24, 0.85, 8]} />
-          <meshStandardMaterial color="#6b4f3a" roughness={0.85} />
+        <mesh position={[0, 1.7, 0.65]} rotation={[-0.35, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.14, 0.22, 0.85, 8]} />
+          <meshStandardMaterial color="#4f3b2c" roughness={0.88} />
         </mesh>
-        <mesh position={[0, 2.15, 0.85]} castShadow>
-          <boxGeometry args={[0.32, 0.3, 0.45]} />
-          <meshStandardMaterial color="#5c422f" roughness={0.85} />
+        <mesh position={[0, 2.1, 0.85]} castShadow>
+          <boxGeometry args={[0.28, 0.26, 0.42]} />
+          <meshStandardMaterial color="#423023" roughness={0.88} />
         </mesh>
-        {/* Glowing Mossy Antlers */}
-        <mesh position={[-0.25, 2.55, 0.8]} rotation={[0, 0, 0.45]}>
-          <cylinderGeometry args={[0.04, 0.05, 0.65, 6]} />
-          <meshStandardMaterial
-            color={stagRescued ? '#34d399' : '#a3e635'}
-            emissive={stagRescued ? '#10b981' : '#65a30d'}
-            emissiveIntensity={1.6}
-          />
+        <mesh position={[-0.24, 2.5, 0.8]} rotation={[0, 0, 0.45]}>
+          <cylinderGeometry args={[0.035, 0.045, 0.65, 6]} />
+          <meshStandardMaterial color={stagRescued ? '#7fb88c' : '#859c62'} emissive={stagRescued ? '#4d8c5a' : '#4b5e2e'} emissiveIntensity={1.2} />
         </mesh>
-        <mesh position={[0.25, 2.55, 0.8]} rotation={[0, 0, -0.45]}>
-          <cylinderGeometry args={[0.04, 0.05, 0.65, 6]} />
-          <meshStandardMaterial
-            color={stagRescued ? '#34d399' : '#a3e635'}
-            emissive={stagRescued ? '#10b981' : '#65a30d'}
-            emissiveIntensity={1.6}
-          />
+        <mesh position={[0.24, 2.5, 0.8]} rotation={[0, 0, -0.45]}>
+          <cylinderGeometry args={[0.035, 0.045, 0.65, 6]} />
+          <meshStandardMaterial color={stagRescued ? '#7fb88c' : '#859c62'} emissive={stagRescued ? '#4d8c5a' : '#4b5e2e'} emissiveIntensity={1.2} />
         </mesh>
-        <pointLight position={[0, 2.2, 0.8]} color={stagRescued ? '#34d399' : '#fbbf24'} intensity={4} distance={10} />
+        <pointLight position={[0, 2.2, 0.8]} color={stagRescued ? '#7fb88c' : '#c9a155'} intensity={3.5} distance={10} />
       </group>
 
-      {/* Hidden Cave Entrance */}
+      {/* Rocky Cavern Mouth */}
       <group position={[0, 0, -24]}>
         <mesh position={[0, 2.2, 0]}>
-          <torusGeometry args={[2.1, 0.28, 10, 24]} />
-          <meshStandardMaterial
-            color="#1e293b"
-            emissive={stagRescued ? '#38bdf8' : '#0f172a'}
-            emissiveIntensity={stagRescued ? 1.4 : 0.2}
-          />
+          <torusGeometry args={[2.2, 0.42, 10, 24]} />
+          <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.05} emissive={stagRescued ? '#5e88b5' : '#000000'} emissiveIntensity={stagRescued ? 0.8 : 0} />
         </mesh>
         {stagRescued && (
           <mesh position={[0, 2.2, 0]}>
-            <circleGeometry args={[1.95, 24]} />
-            <meshBasicMaterial color="#38bdf8" transparent opacity={0.38} side={THREE.DoubleSide} />
+            <circleGeometry args={[1.9, 24]} />
+            <meshBasicMaterial color="#6e98c2" transparent opacity={0.3} side={THREE.DoubleSide} />
           </mesh>
         )}
       </group>
 
-      {/* Forest Ingredients & Shards */}
-      <CollectibleItem worldObjId="forest_herb_1" itemId="moonpetal_herb" label="Moonpetal Sprig" position={[-6, 0.7, 9]} color="#34d399" kind="herb" />
-      <CollectibleItem worldObjId="forest_ember_1" itemId="ember_root" label="Ember-Root Bark" position={[7, 0.8, 11]} color="#f97316" kind="herb" />
-      <CollectibleItem worldObjId="forest_shard_1" itemId="starlight_shard" label="Starlight Shard" position={[-11, 1.0, -14]} />
-      <CollectibleItem worldObjId="forest_shard_2" itemId="starlight_shard" label="Starlight Shard" position={[11, 1.0, -4]} />
+      <CollectibleItem worldObjId="forest_herb_1" itemId="moonpetal_herb" label="Moonpetal Sprig" position={[-6, 0.7, 9]} color="#7fb88c" kind="herb" />
+      <CollectibleItem worldObjId="forest_ember_1" itemId="ember_root" label="Ember-Root Bark" position={[7, 0.8, 11]} color="#d4884c" kind="herb" />
+      <CollectibleItem worldObjId="forest_shard_1" itemId="starlight_shard" label="Starlight Shard" position={[-11, 1.0, -14]} color="#e5c17b" />
+      <CollectibleItem worldObjId="forest_shard_2" itemId="starlight_shard" label="Starlight Shard" position={[11, 1.0, -4]} color="#e5c17b" />
 
-      <Sparkles count={sparkleCount} scale={[46, 7, 48]} position={[0, 3, 0]} size={2.2} speed={0.35} color="#6ee7b7" />
+      <Sparkles count={sparkleCount} scale={[46, 7, 48]} position={[0, 3, 0]} size={1.5} speed={0.22} color="#9bc4b5" />
     </group>
   );
 };

@@ -57,7 +57,6 @@ export const MobileControls: React.FC = () => {
 
   return (
     <div data-ui-interactive="true" className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between p-5">
-      {/* Left Virtual Joystick */}
       <div
         ref={padRef}
         onPointerDown={(e) => {
@@ -69,54 +68,53 @@ export const MobileControls: React.FC = () => {
         }}
         onPointerUp={resetStick}
         onPointerCancel={resetStick}
-        className="pointer-events-auto relative flex h-28 w-28 items-center justify-center rounded-full border-2 border-amber-300/35 bg-slate-950/55 backdrop-blur-sm touch-none"
+        className="pointer-events-auto relative flex h-28 w-28 items-center justify-center rounded-full border-2 border-[#c9a155]/45 bg-[#120f0c]/65 backdrop-blur-sm touch-none"
       >
         <div
           style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
-          className="h-12 w-12 rounded-full border border-amber-200/70 bg-amber-400/35 shadow-lg"
+          className="h-12 w-12 rounded-full border border-[#e2c27d]/70 bg-[#c9a155]/35 shadow-lg"
         />
       </div>
 
-      {/* Right Action Buttons */}
-      <div className="pointer-events-auto grid grid-cols-2 gap-2.5">
+      <div className="pointer-events-auto grid grid-cols-2 gap-2">
         <button
           onClick={() => {
             const next = !sprintActive;
             setSprintActive(next);
             inputManager.setMobileSprint(next);
           }}
-          className={`rounded-full border px-3.5 py-2.5 text-[11px] font-bold ${
+          className={`rounded-full border px-3.5 py-2.5 font-display text-[10px] font-bold ${
             sprintActive
-              ? 'border-amber-300 bg-amber-500/35 text-amber-100'
-              : 'border-slate-600 bg-slate-950/70 text-slate-200'
+              ? 'border-[#e2c27d] bg-[#c9a155]/30 text-[#f4e7c8]'
+              : 'border-[#5c4c38] bg-[#120f0c]/80 text-[#cbbba0]'
           }`}
         >
           SPRINT
         </button>
         <button
           onClick={() => inputManager.triggerJump()}
-          className="rounded-full border border-slate-600 bg-slate-950/70 px-3.5 py-2.5 text-[11px] font-bold text-slate-100 active:bg-amber-500/30"
+          className="rounded-full border border-[#5c4c38] bg-[#120f0c]/80 px-3.5 py-2.5 font-display text-[10px] font-bold text-[#ece2cc]"
         >
           JUMP
         </button>
         <button
           onClick={() => inputManager.triggerInteract()}
-          className="rounded-full border border-amber-400/60 bg-amber-500/20 px-3.5 py-2.5 text-[11px] font-bold text-amber-100 active:bg-amber-500/40"
+          className="rounded-full border border-[#c9a155]/65 bg-[#c9a155]/20 px-3.5 py-2.5 font-display text-[10px] font-bold text-[#f0e2c3]"
         >
           INTERACT
         </button>
         <button
           onClick={() => inputManager.triggerCast()}
-          className="rounded-full border border-sky-400/60 bg-sky-500/25 px-3.5 py-2.5 text-[11px] font-bold text-sky-100 active:bg-sky-500/45"
+          className="brass-btn rounded-full px-3.5 py-2.5 font-display text-[10px] font-bold"
         >
           CAST
         </button>
         {unlockedSpells.length > 0 && (
           <button
             onClick={cycleSpell}
-            className="col-span-2 rounded-full border border-indigo-400/50 bg-indigo-950/80 py-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-200"
+            className="col-span-2 rounded-full border border-[#8c6d32]/50 bg-[#14110e]/85 py-1.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#d3b06b]"
           >
-            Spell: {selectedSpell} (Tap to Switch)
+            Spell: {selectedSpell} (Tap)
           </button>
         )}
       </div>

@@ -16,9 +16,9 @@ interface MapNode {
 const WORLD_NODES: MapNode[] = [
   {
     id: 'mysterious_home',
-    name: 'Bramblewood Cottage',
+    name: 'Bramblewood Manor',
     chapter: 'Chapter I',
-    description: 'Your quiet childhood home where glowing anomalies and Envoy Aurelia first find you.',
+    description: 'Moonlit Victorian cottage where arcane omens and Envoy Aurelia appear.',
     spawn: [0, 1.2, 6],
     coords: { x: '18%', y: '72%' },
   },
@@ -26,7 +26,7 @@ const WORLD_NODES: MapNode[] = [
     id: 'magical_market',
     name: 'Lanternwick Market',
     chapter: 'Chapter II',
-    description: 'Bustling arcane shopping street housing Vespera\'s Fine Wands and the Sealed Archive Gate.',
+    description: 'Cobbled Victorian lane housing Vespera\'s Fine Wands and the Archive Gatehouse.',
     spawn: [0, 1.2, 18],
     coords: { x: '42%', y: '56%' },
   },
@@ -34,7 +34,7 @@ const WORLD_NODES: MapNode[] = [
     id: 'enchanted_train',
     name: 'Enchanted Express',
     chapter: 'Chapter III',
-    description: 'Steam-powered rail journey winding through misty northern peaks.',
+    description: 'Vintage steam express crossing northern alpine passes.',
     spawn: [0, 1.5, 16],
     coords: { x: '58%', y: '42%' },
   },
@@ -42,7 +42,7 @@ const WORLD_NODES: MapNode[] = [
     id: 'astralwick_castle',
     name: 'Astralwick Castle',
     chapter: 'Chapters IV–V',
-    description: 'The towering academy hub of libraries, potion labs, flying grounds, and classes.',
+    description: 'Gothic castle hub with the Great Hall, Ancient Library, Potion Lab & Sky Grounds.',
     spawn: [0, 1.2, 18],
     coords: { x: '75%', y: '28%' },
   },
@@ -50,15 +50,15 @@ const WORLD_NODES: MapNode[] = [
     id: 'forbidden_forest',
     name: 'Whispering Woods',
     chapter: 'Chapter VI',
-    description: 'Ancient luminous forest inhabited by wild magical creatures.',
+    description: 'Misty woodland guarded by ancient pines and nocturnal creatures.',
     spawn: [0, 1.2, 20],
     coords: { x: '84%', y: '60%' },
   },
   {
     id: 'underground_chambers',
-    name: 'Sunken Vaults',
+    name: 'Sunken Chambers',
     chapter: 'Chapters VII–VIII',
-    description: 'Seven trials, enchanted chess, and the legendary Philosopher\'s Relic chamber.',
+    description: 'Ancient stone vaults, Giant Chessboard, and the Mirror Sanctum.',
     spawn: [0, 1.2, 26],
     coords: { x: '74%', y: '78%' },
   },
@@ -73,35 +73,30 @@ export const WorldMapPanel: React.FC = () => {
   return (
     <div
       data-ui-interactive="true"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md pointer-events-auto"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm pointer-events-auto"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-4xl rounded-2xl border border-amber-400/35 bg-slate-900/95 p-6 shadow-2xl"
+        className="parchment-panel w-full max-w-4xl rounded-lg p-6"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
+        <div className="flex items-center justify-between border-b border-[#8c6d32]/35 pb-3.5">
           <div className="flex items-center gap-2.5">
-            <MapIcon className="h-5 w-5 text-amber-300" />
-            <h2 className="font-display text-xl font-bold text-amber-100">Map of the Astralwick Realm</h2>
+            <MapIcon className="h-5 w-5 text-[#c9a155]" />
+            <h2 className="font-display text-xl font-bold tracking-wider text-[#e8d5a8]">Cartographer&apos;s Parchment</h2>
           </div>
-          <button
-            onClick={() => setActivePanel('none')}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
+          <button onClick={() => setActivePanel('none')} className="rounded p-1.5 text-[#9f927d] hover:text-[#f0e2c3]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Stylized Interactive Map Canvas */}
-        <div className="relative mt-4 h-72 w-full overflow-hidden rounded-xl border border-amber-400/25 bg-[radial-gradient(circle_at_center,#1e293b_0%,#090e1a_100%)]">
-          {/* Dashed Journey Path */}
-          <svg className="absolute inset-0 h-full w-full opacity-40" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <div className="relative mt-4 h-72 w-full overflow-hidden rounded border border-[#8c6d32]/40 bg-[radial-gradient(circle_at_center,#241e18_0%,#110e0c_100%)]">
+          <svg className="absolute inset-0 h-full w-full opacity-45" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path
               d="M 18 72 L 42 56 L 58 42 L 75 28 L 84 60 L 74 78"
               fill="none"
-              stroke="#fbbf24"
-              strokeWidth="0.6"
+              stroke="#c9a155"
+              strokeWidth="0.65"
               strokeDasharray="2 2"
             />
           </svg>
@@ -109,14 +104,13 @@ export const WorldMapPanel: React.FC = () => {
           {WORLD_NODES.map((node) => {
             const isUnlocked = unlockedZones.includes(node.id);
             const isCurrent = currentZone === node.id;
-            const playable = true;
 
             return (
               <button
                 key={node.id}
-                disabled={!isUnlocked || !playable}
+                disabled={!isUnlocked}
                 onClick={() => {
-                  if (isUnlocked && playable && !isCurrent) {
+                  if (isUnlocked && !isCurrent) {
                     transitionToZone(node.id, node.spawn);
                   }
                 }}
@@ -126,15 +120,15 @@ export const WorldMapPanel: React.FC = () => {
                 <span
                   className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition ${
                     isCurrent
-                      ? 'border-amber-300 bg-amber-500 text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.75)]'
+                      ? 'border-[#f4e7c8] bg-[#c9a155] text-[#120f0c] shadow-[0_0_16px_rgba(201,161,85,0.6)]'
                       : isUnlocked
-                        ? 'border-sky-300 bg-sky-500/25 text-sky-200 hover:scale-110'
-                        : 'border-slate-700 bg-slate-900/90 text-slate-500'
+                        ? 'border-[#c9a155] bg-[#241e18] text-[#e8d5a8] hover:scale-110'
+                        : 'border-[#3a3126] bg-[#14110e] text-[#695d4c]'
                   }`}
                 >
                   {isUnlocked ? <Navigation className="h-4 w-4" /> : <Lock className="h-3.5 w-3.5" />}
                 </span>
-                <span className="mt-1 whitespace-nowrap rounded bg-slate-950/90 px-2 py-0.5 text-[10px] font-semibold text-amber-100 border border-slate-800">
+                <span className="mt-1 whitespace-nowrap rounded border border-[#5c4c38] bg-[#120f0c]/95 px-2 py-0.5 font-display text-[10px] text-[#e8d5a8]">
                   {node.name}
                 </span>
               </button>
@@ -146,28 +140,24 @@ export const WorldMapPanel: React.FC = () => {
           {WORLD_NODES.map((n) => {
             const unlocked = unlockedZones.includes(n.id);
             const isCurrent = currentZone === n.id;
-            const playable = true;
             return (
-              <div
-                key={n.id}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-3"
-              >
+              <div key={n.id} className="parchment-card flex items-center justify-between rounded p-3">
                 <div className="pr-3">
-                  <div className="text-xs font-bold text-amber-200">
-                    {n.name} <span className="text-[10px] font-normal text-slate-400">({n.chapter})</span>
+                  <div className="font-display text-xs font-bold text-[#e8d5a8]">
+                    {n.name} <span className="font-editorial text-[11px] italic font-normal text-[#a8987c]">({n.chapter})</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-400">{n.description}</div>
+                  <div className="mt-0.5 text-xs text-[#b4a487]">{n.description}</div>
                 </div>
-                {unlocked && playable && !isCurrent ? (
+                {unlocked && !isCurrent ? (
                   <button
                     onClick={() => transitionToZone(n.id, n.spawn)}
-                    className="shrink-0 rounded-lg bg-sky-500/20 border border-sky-400/50 px-3 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/35"
+                    className="brass-btn shrink-0 rounded px-3 py-1.5 font-display text-[10px] font-bold uppercase tracking-wider"
                   >
-                    Fast Travel
+                    Travel
                   </button>
                 ) : (
-                  <span className="shrink-0 text-[10px] uppercase text-slate-500">
-                    {isCurrent ? 'Here' : unlocked ? 'Unlocked' : 'Locked'}
+                  <span className="shrink-0 font-display text-[10px] uppercase text-[#7d705c]">
+                    {isCurrent ? 'Present' : 'Sealed'}
                   </span>
                 )}
               </div>

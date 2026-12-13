@@ -66,7 +66,6 @@ export const ChamberChessModal: React.FC = () => {
         return;
       }
 
-      // Simple Sentinel AI response: move sentinel piece 1 step down/toward player
       outer: for (let ar = 0; ar < 5; ar++) {
         for (let ac = 0; ac < 5; ac++) {
           const sPiece = next[ar][ac];
@@ -92,29 +91,29 @@ export const ChamberChessModal: React.FC = () => {
   return (
     <div
       data-ui-interactive="true"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md pointer-events-auto"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm pointer-events-auto"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md rounded-2xl border border-amber-400/45 bg-slate-900/95 p-6 shadow-2xl"
+        className="parchment-panel w-full max-w-md rounded-lg p-6"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="flex items-center justify-between border-b border-[#8c6d32]/35 pb-3">
           <div className="flex items-center gap-2">
-            <Swords className="h-5 w-5 text-amber-300" />
-            <h2 className="font-display text-lg font-bold text-amber-100">Enchanted Chess Trial</h2>
+            <Swords className="h-5 w-5 text-[#c9a155]" />
+            <h2 className="font-display text-lg font-bold text-[#e8d5a8]">Wizard&apos;s Chess Chamber</h2>
           </div>
-          <button onClick={() => setActivePanel('none')} className="rounded-lg p-1 text-slate-400 hover:text-white">
+          <button onClick={() => setActivePanel('none')} className="rounded p-1 text-[#9f927d] hover:text-[#f0e2c3]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-2.5 text-xs text-slate-300">
-          Command the <strong className="text-amber-300">Gold Order</strong>. Capture the Obsidian Sentinel&apos;s King (<strong>K</strong>) to unseal the door!
+        <p className="mt-2.5 text-sm italic text-[#cbbba0]">
+          Command the <strong className="text-[#e2c27d]">Alabaster Pieces</strong>. Capture the Obsidian King (<strong>K</strong>) to pass!
         </p>
 
         <div className="mt-4 flex justify-center">
-          <div className="grid grid-cols-5 gap-1.5 rounded-xl border border-amber-400/30 bg-slate-950 p-2.5">
+          <div className="grid grid-cols-5 gap-1.5 rounded border border-[#8c6d32]/45 bg-[#110f0d] p-2.5">
             {board.map((row, r) =>
               row.map((cell, c) => {
                 const dark = (r + c) % 2 === 1;
@@ -123,16 +122,16 @@ export const ChamberChessModal: React.FC = () => {
                   <button
                     key={`${r}-${c}`}
                     onClick={() => handleCell(r, c)}
-                    className={`flex h-12 w-12 items-center justify-center rounded-lg font-display text-base font-bold transition ${
+                    className={`flex h-12 w-12 items-center justify-center rounded-sm font-display text-base font-bold transition ${
                       isSel
-                        ? 'ring-2 ring-amber-300 bg-amber-500/30'
+                        ? 'ring-2 ring-[#e2c27d] bg-[#c9a155]/30'
                         : dark
-                          ? 'bg-slate-800 hover:bg-slate-700'
-                          : 'bg-slate-700/50 hover:bg-slate-600/60'
+                          ? 'bg-[#211d19] hover:bg-[#2f2923]'
+                          : 'bg-[#3c342b] hover:bg-[#4c4237]'
                     }`}
                   >
                     {cell && (
-                      <span className={cell.owner === 'player' ? 'text-amber-300' : 'text-rose-400'}>
+                      <span className={cell.owner === 'player' ? 'text-[#f0e2c3]' : 'text-[#b54c5a]'}>
                         {cell.piece}
                       </span>
                     )}
@@ -145,7 +144,7 @@ export const ChamberChessModal: React.FC = () => {
 
         <div className="mt-4 flex items-center justify-between">
           {won ? (
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#7fb88c]">
               <Crown className="h-4 w-4" />
               <span>Victory! The Chess Gate is Open.</span>
             </div>
@@ -155,7 +154,7 @@ export const ChamberChessModal: React.FC = () => {
                 setBoard(initialChamberBoard());
                 setSelected(null);
               }}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-amber-400"
+              className="flex items-center gap-1.5 rounded border border-[#4a3e30] px-3 py-1.5 text-xs text-[#cbbba0] hover:border-[#c9a155]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset Board</span>
@@ -163,9 +162,9 @@ export const ChamberChessModal: React.FC = () => {
           )}
           <button
             onClick={() => setActivePanel('none')}
-            className="rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            className="brass-btn rounded px-4 py-1.5 font-display text-xs font-bold uppercase tracking-wider"
           >
-            {won ? 'Continue' : 'Close'}
+            {won ? 'Proceed' : 'Close'}
           </button>
         </div>
       </motion.div>

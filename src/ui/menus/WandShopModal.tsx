@@ -12,25 +12,22 @@ export const WandShopModal: React.FC = () => {
   return (
     <div
       data-ui-interactive="true"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md pointer-events-auto"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm pointer-events-auto"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-3xl rounded-2xl border border-amber-400/40 bg-slate-900/95 p-6 shadow-2xl"
+        className="parchment-panel w-full max-w-3xl rounded-lg p-6"
       >
-        <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+        <div className="flex items-start justify-between border-b border-[#8c6d32]/35 pb-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-amber-400">Vespera&apos;s Fine Wands</p>
-            <h2 className="font-display text-2xl font-bold text-amber-100">Choose Your Bound Wand</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Each handcrafted wand channels a distinct elemental spark and customizes your spell trail.
+            <p className="font-display text-[11px] uppercase tracking-[0.28em] text-[#c9a155]">Vespera&apos;s Fine Wands</p>
+            <h2 className="font-display text-2xl font-bold text-[#f0e2c3]">Select Your Bound Wand</h2>
+            <p className="mt-1 text-sm italic text-[#b4a487]">
+              Each hand-turned wand houses a rare core and shapes your spellcraft resonance.
             </p>
           </div>
-          <button
-            onClick={() => setActivePanel('none')}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
+          <button onClick={() => setActivePanel('none')} className="rounded p-1.5 text-[#9f927d] hover:text-[#f0e2c3]">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -41,39 +38,34 @@ export const WandShopModal: React.FC = () => {
             return (
               <div
                 key={wand.id}
-                className={`flex flex-col justify-between rounded-xl border p-4 transition ${
-                  isEquipped
-                    ? 'border-amber-400 bg-amber-500/15'
-                    : 'border-slate-700/80 bg-slate-950/70 hover:border-amber-300/50'
+                className={`flex flex-col justify-between rounded border p-4 transition ${
+                  isEquipped ? 'border-[#d3b06b] bg-[#c9a155]/15' : 'parchment-card hover:border-[#8c6d32]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span
-                        className="inline-block h-3.5 w-3.5 rounded-full shadow"
-                        style={{ backgroundColor: wand.trailColor, boxShadow: `0 0 12px ${wand.trailColor}` }}
-                      />
-                      <h3 className="font-display text-base font-bold text-amber-100">{wand.name}</h3>
+                      <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: wand.trailColor }} />
+                      <h3 className="font-display text-sm font-bold text-[#f0e2c3]">{wand.name}</h3>
                     </div>
-                    {isEquipped && <Check className="h-4 w-4 text-amber-300" />}
+                    {isEquipped && <Check className="h-4 w-4 text-[#d3b06b]" />}
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
-                    <div className="rounded bg-slate-900/90 px-2 py-1">
-                      <span className="text-slate-500">Wood:</span> {wand.wood}
+                  <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs text-[#d6c8ad]">
+                    <div className="rounded bg-[#120f0c] px-2 py-1">
+                      <span className="text-[#8e826f]">Wood:</span> {wand.wood}
                     </div>
-                    <div className="rounded bg-slate-900/90 px-2 py-1">
-                      <span className="text-slate-500">Core:</span> {wand.core}
+                    <div className="rounded bg-[#120f0c] px-2 py-1">
+                      <span className="text-[#8e826f]">Core:</span> {wand.core}
                     </div>
-                    <div className="rounded bg-slate-900/90 px-2 py-1">
-                      <span className="text-slate-500">Length:</span> {wand.length}
+                    <div className="rounded bg-[#120f0c] px-2 py-1">
+                      <span className="text-[#8e826f]">Length:</span> {wand.length}
                     </div>
-                    <div className="rounded bg-slate-900/90 px-2 py-1">
-                      <span className="text-slate-500">Flex:</span> {wand.flexibility}
+                    <div className="rounded bg-[#120f0c] px-2 py-1">
+                      <span className="text-[#8e826f]">Flex:</span> {wand.flexibility}
                     </div>
                   </div>
-                  <p className="mt-2.5 text-xs text-slate-400">{wand.description}</p>
+                  <p className="mt-2.5 text-xs italic text-[#b4a487]">{wand.description}</p>
                 </div>
 
                 <button
@@ -81,10 +73,10 @@ export const WandShopModal: React.FC = () => {
                     audioEngine.playChime(1.25);
                     equipWand(wand.id);
                   }}
-                  className={`mt-4 flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition ${
+                  className={`mt-4 flex items-center justify-center gap-2 rounded py-2 font-display text-xs font-bold uppercase tracking-widest transition ${
                     isEquipped
-                      ? 'bg-amber-400/20 text-amber-200 border border-amber-400/50'
-                      : 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-amber-500'
+                      ? 'border border-[#c9a155]/50 bg-[#c9a155]/20 text-[#e8d5a8]'
+                      : 'brass-btn'
                   }`}
                 >
                   {isEquipped ? <Sparkles className="h-3.5 w-3.5" /> : <Wand2 className="h-3.5 w-3.5" />}

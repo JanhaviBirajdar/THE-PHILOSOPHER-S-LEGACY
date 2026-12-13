@@ -25,30 +25,28 @@ export const CinematicOverlay: React.FC = () => {
           exit={{ opacity: 0 }}
           className="pointer-events-auto fixed inset-0 z-30 flex flex-col justify-between"
         >
-          {/* Top Letterbox */}
-          <div className="flex h-16 items-center justify-between bg-slate-950/95 px-6">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-400/80">
-              Story Cinematic
+          <div className="flex h-16 items-center justify-between bg-[#070609]/95 px-6 border-b border-[#8c6d32]/25">
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.35em] text-[#c9a155]">
+              Chapter Chronicle
             </span>
             <button
               onClick={endCinematic}
-              className="flex items-center gap-1.5 rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-amber-400 hover:text-amber-200"
+              className="flex items-center gap-1.5 rounded border border-[#5c4c38] px-3 py-1 text-xs text-[#cbbba0] hover:border-[#d3b06b] hover:text-[#f4e7c8]"
             >
               <span>Skip</span>
               <FastForward className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Bottom Letterbox Caption */}
-          <div className="bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent px-6 pt-10 pb-8 text-center">
+          <div className="bg-gradient-to-t from-[#070609] via-[#070609]/92 to-transparent px-6 pt-12 pb-9 text-center">
             <motion.h2
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="font-display text-2xl font-bold tracking-wider text-amber-200 sm:text-3xl"
+              className="font-display text-2xl font-bold tracking-widest text-[#e8d5a8] sm:text-4xl"
             >
               {cinematic.title}
             </motion.h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300">{cinematic.subtitle}</p>
+            <p className="mx-auto mt-2 max-w-xl text-base italic text-[#cbbba0]">{cinematic.subtitle}</p>
           </div>
         </motion.div>
       )}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MessageSquare, X } from 'lucide-react';
+import { Feather, X } from 'lucide-react';
 import { useGameStore } from '../../core/game-state/useGameStore';
 import { audioEngine } from '../../audio/AudioEngine';
 
@@ -19,27 +19,24 @@ export const DialogueOverlay: React.FC = () => {
       className="pointer-events-auto fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
     >
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-2xl rounded-2xl border border-amber-400/45 bg-slate-950/92 p-5 shadow-2xl backdrop-blur-xl"
+        className="parchment-panel w-full max-w-2xl rounded-lg p-6"
       >
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between border-b border-[#8c6d32]/30 pb-2.5">
           <div className="flex items-center gap-2.5">
-            <MessageSquare className="h-4 w-4 text-amber-400" />
+            <Feather className="h-4 w-4 text-[#c9a155]" />
             <div>
-              <h3 className="font-display text-base font-bold text-amber-200">{node.speaker}</h3>
-              {node.speakerTitle && <p className="text-[11px] text-sky-300/80">{node.speakerTitle}</p>}
+              <h3 className="font-display text-base font-bold tracking-wider text-[#e8d5a8]">{node.speaker}</h3>
+              {node.speakerTitle && <p className="text-xs italic text-[#b6a27e]">{node.speakerTitle}</p>}
             </div>
           </div>
-          <button
-            onClick={closeDialogue}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-          >
+          <button onClick={closeDialogue} className="rounded p-1 text-[#9f927d] hover:text-[#f0e2c3]">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-slate-100">{node.text}</p>
+        <p className="mt-3.5 text-base leading-relaxed text-[#ece2cc]">{node.text}</p>
 
         <div className="mt-4 flex flex-col gap-2">
           {node.choices && node.choices.length > 0 ? (
@@ -50,7 +47,7 @@ export const DialogueOverlay: React.FC = () => {
                   audioEngine.playUIClick();
                   advanceDialogue(choice.id);
                 }}
-                className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-2.5 text-left text-xs font-medium text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/15"
+                className="parchment-card rounded px-4 py-2.5 text-left text-sm italic text-[#e8d5a8] transition hover:border-[#d3b06b] hover:bg-[#c9a155]/15"
               >
                 &ldquo;{choice.label}&rdquo;
               </button>
@@ -62,7 +59,7 @@ export const DialogueOverlay: React.FC = () => {
                   audioEngine.playUIClick();
                   advanceDialogue();
                 }}
-                className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold uppercase tracking-wider text-slate-950 hover:bg-amber-400"
+                className="brass-btn rounded px-5 py-2 font-display text-xs font-bold uppercase tracking-widest"
               >
                 {node.nextNodeId ? 'Continue' : 'Finish'}
               </button>

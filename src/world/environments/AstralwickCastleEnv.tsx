@@ -9,6 +9,8 @@ import { audioEngine } from '../../audio/AudioEngine';
 import { eventBus } from '../../core/event-system/EventBus';
 import { CollectibleItem } from '../interactions/InteractiveProp';
 import { NpcCharacter } from '../../characters/npcs/NpcCharacter';
+import { getClothTexture, getStoneTexture, getWoodTexture } from '../materials/ProceduralTextures';
+import { FlickeringCandle, VolumetricBeam, WallBrazier } from '../materials/CinematicAtmosphere';
 
 const SPELL_TARGET_POS: { id: string; pos: [number, number, number] }[] = [
   { id: 'castle_target_1', pos: [15, 2.5, -10] },
@@ -30,14 +32,19 @@ export const AstralwickCastleEnv: React.FC = () => {
   const lessonsDone = useGameStore((s) => s.quests.find((q) => q.id === 'q_ch5_lessons')?.status === 'completed');
   const isFlying = useGameStore((s) => s.isFlying);
 
+  const stoneTex = useMemo(() => getStoneTexture(8, 8, '#393b42'), []);
+  const wallStoneTex = useMemo(() => getStoneTexture(4, 3, '#33353c'), []);
+  const oakTex = useMemo(() => getWoodTexture(2, 3, '#382215'), []);
+  const carpetTex = useMemo(() => getClothTexture('#4a1c21'), []);
+
   const [hitTargets, setHitTargets] = useState<string[]>([]);
   const [ringsPassed, setRingsPassed] = useState<string[]>([]);
 
   const secretDoorRef = useRef<THREE.Mesh>(null);
+  const movingStairRef = useRef<THREE.Group>(null);
   const mothRef = useRef<THREE.Group>(null);
   const spriteRef = useRef<THREE.Group>(null);
 
-  // Register Secret Library Wall (opens with Lumis near [-18, 0, -14])
   useEffect(() => {
     const openSecret = () => {
       const s = useGameStore.getState();
@@ -45,7 +52,7 @@ export const AstralwickCastleEnv: React.FC = () => {
         audioEngine.playDoorUnlock();
         s.setStoryFlag('castle_secret_open', true);
         s.completeQuestObjective('q_ch4_castle', 'obj_secret_passage');
-        s.pushToast('Secret Alcove Revealed!', 'A hidden chamber opens behind the ancient bookshelf.', 'quest');
+        s.pushToast('Secret Alcove Revealed!', 'The ancient bookcase parts to expose a hidden passage.', 'quest');
         s.saveGame(false);
       }
     };
@@ -69,7 +76,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     };
   }, []);
 
-  // Register Spellcasting Class Targets (Kinetis -> Unlocks Aegis & Accio)
   useEffect(() => {
     const unsubs = SPELL_TARGET_POS.map((t) =>
       worldRegistry.registerSpellTarget({
@@ -98,7 +104,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     return () => unsubs.forEach((u) => u());
   }, []);
 
-  // Register Potion Cauldron Interaction
   useEffect(() => {
     return worldRegistry.registerInteractable({
       id: 'castle_potion_cauldron',
@@ -112,7 +117,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     });
   }, []);
 
-  // Register Creatures (Lumina Moth & Pebble Sprite)
   useEffect(() => {
     const u1 = worldRegistry.registerInteractable({
       id: 'creature_lumina_moth',
@@ -142,7 +146,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     };
   }, []);
 
-  // Register Broomstick Stand for Flying Lesson
   useEffect(() => {
     return worldRegistry.registerInteractable({
       id: 'flying_broom_stand',
@@ -163,7 +166,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     });
   }, [isFlying]);
 
-  // Gate to Chapter 6: Whispering Woods (Forbidden Forest)
   useEffect(() => {
     return worldRegistry.registerInteractable({
       id: 'castle_forest_gate',
@@ -184,7 +186,6 @@ export const AstralwickCastleEnv: React.FC = () => {
     });
   }, [lessonsDone]);
 
-  // NPC Handlers
   const handleCorvus = useMemo(
     () => () => {
       const s = useGameStore.getState();
@@ -197,17 +198,17 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'start',
             speaker: 'Headmistress Seraphina Corvus',
             speakerTitle: 'Archmage of Astralwick',
-            text: `Welcome to Astralwick Castle, ${s.customization.name}. Beneath these towers lies an ancient alchemical mystery—and you must master your five Academy studies before stepping beyond the gates.`,
+            text: `Welcome to the Great Hall of Astralwick, ${s.customization.name}. Beneath these enchanted vaults lies an ancient alchemical secret—complete your five Academy studies to prepare.`,
             choices: [
               {
                 id: 'ask_secret',
-                label: 'What secret lies hidden in the Library?',
+                label: 'What lies concealed in the Ancient Library?',
                 nextNodeId: 'secret_hint',
                 effect: { affinityNpc: 'corvus', affinityDelta: 1 },
               },
               {
                 id: 'ready',
-                label: 'I will attend my lessons and prepare.',
+                label: 'I will begin my classes immediately.',
                 nextNodeId: null,
                 effect: { affinityNpc: 'corvus', affinityDelta: 1 },
               },
@@ -217,7 +218,7 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'secret_hint',
             speaker: 'Headmistress Seraphina Corvus',
             speakerTitle: 'Archmage of Astralwick',
-            text: 'Cast Lumis before the north-west Library Alcove to unveil what shadow conceals, then seek Professors Flint, Thorne, Sterling, and the Courtyard Sky Grounds.',
+            text: 'Cast Lumis before the north-west Library Alcove to unveil the hidden shelf, then seek Professors Flint, Thorne, Sterling, and the Courtyard Sky Grounds.',
             nextNodeId: null,
           },
         },
@@ -236,13 +237,9 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'start',
             speaker: 'Professor Alistair Sterling',
             speakerTitle: 'Magical History',
-            text: 'Ah, a promising scholar! Answer this riddle from our Founding Chronicle: Which alchemical virtue binds the Philosopher\'s Relic without corrupting its bearer?',
+            text: 'Welcome to the Grand Library. Answer from our Founding Chronicle: Which alchemical virtue binds the Philosopher\'s Relic without corrupting its bearer?',
             choices: [
-              {
-                id: 'wrong1',
-                label: 'Unchecked ambition and iron dominance.',
-                nextNodeId: 'retry',
-              },
+              { id: 'wrong1', label: 'Unchecked ambition and iron dominance.', nextNodeId: 'retry' },
               {
                 id: 'correct',
                 label: 'Selfless wisdom and harmonious stewardship.',
@@ -255,14 +252,14 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'retry',
             speaker: 'Professor Alistair Sterling',
             speakerTitle: 'Magical History',
-            text: 'Not quite! Power without restraint fractures the stone. Reflect and try again.',
+            text: 'Power without restraint fractures the stone. Reflect and answer again.',
             nextNodeId: 'start',
           },
           pass: {
             id: 'pass',
             speaker: 'Professor Alistair Sterling',
             speakerTitle: 'Magical History',
-            text: 'Precisely! Remember that truth when you stand before the Sanctum Vault. History lesson complete!',
+            text: 'Precisely right. Keep that wisdom close when you enter the Sunken Vaults.',
             nextNodeId: null,
           },
         },
@@ -281,7 +278,7 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'start',
             speaker: 'Professor Ignatius Flint',
             speakerTitle: 'Master of Spellcraft',
-            text: 'Welcome to Spellcasting Class! Select Kinetis (press 2) and shatter all 3 floating Practice Orbs behind me to earn Aegis (Shield) and Accio (Summon)!',
+            text: 'To arms! Select Kinetis (press 2) and shatter all 3 floating Practice Orbs behind me to master Aegis (Shield) and Accio (Summon).',
             nextNodeId: null,
           },
         },
@@ -300,18 +297,10 @@ export const AstralwickCastleEnv: React.FC = () => {
             id: 'start',
             speaker: 'Professor Elowen Thorne',
             speakerTitle: 'Mistress of Potions',
-            text: 'Gather Moonpetal Sprig and Sunflare Pollen from the Castle tables or Courtyard, then step up to the Cauldron to brew your Lumina Draught!',
+            text: 'Gather Moonpetal Sprig and Sunflare Pollen from the Courtyard or shelves, then approach the iron cauldron to distill a Lumina Draught.',
             choices: [
-              {
-                id: 'open_lab',
-                label: 'Open the Potion Laboratory now.',
-                nextNodeId: 'lab',
-              },
-              {
-                id: 'later',
-                label: 'I will gather ingredients first.',
-                nextNodeId: null,
-              },
+              { id: 'open_lab', label: 'Step up to the Cauldron now.', nextNodeId: 'lab' },
+              { id: 'later', label: 'I will gather ingredients first.', nextNodeId: null },
             ],
           },
           lab: {
@@ -335,22 +324,23 @@ export const AstralwickCastleEnv: React.FC = () => {
       const targetY = secretOpen ? 5.2 : 2.1;
       secretDoorRef.current.position.y = THREE.MathUtils.damp(secretDoorRef.current.position.y, targetY, 4, dt);
     }
+    if (movingStairRef.current) {
+      movingStairRef.current.rotation.y = Math.sin(t * 0.25) * 0.28;
+    }
     if (mothRef.current) {
-      mothRef.current.position.y = 1.6 + Math.sin(t * 3.5) * 0.25;
-      mothRef.current.rotation.y = t * 1.1;
+      mothRef.current.position.y = 1.6 + Math.sin(t * 3.2) * 0.22;
+      mothRef.current.rotation.y = t * 1.0;
     }
     if (spriteRef.current) {
-      spriteRef.current.position.y = 0.5 + Math.abs(Math.sin(t * 2.5)) * 0.15;
-      spriteRef.current.rotation.y = Math.sin(t * 1.4) * 0.6;
+      spriteRef.current.position.y = 0.5 + Math.abs(Math.sin(t * 2.3)) * 0.12;
+      spriteRef.current.rotation.y = Math.sin(t * 1.2) * 0.5;
     }
 
-    // Check Flying Ring Collisions
     if (isFlying) {
       const pPos = worldRegistry.playerPos;
       SKY_RINGS.forEach((ring) => {
         if (ringsPassed.includes(ring.id)) return;
-        const d = pPos.distanceTo(new THREE.Vector3(...ring.pos));
-        if (d <= 2.3) {
+        if (pPos.distanceTo(new THREE.Vector3(...ring.pos)) <= 2.3) {
           audioEngine.playChime(1.3);
           setRingsPassed((prev) => {
             if (prev.includes(ring.id)) return prev;
@@ -370,102 +360,171 @@ export const AstralwickCastleEnv: React.FC = () => {
     }
   });
 
-  const sparkleCount = quality === 'low' ? 30 : quality === 'medium' ? 70 : 120;
+  const sparkleCount = quality === 'low' ? 22 : quality === 'medium' ? 52 : 95;
 
   return (
     <group>
-      <color attach="background" args={['#0b0f1e']} />
-      <fog attach="fog" args={['#0d1224', 28, 86]} />
-      <ambientLight intensity={0.58} color="#c7d2fe" />
-      <directionalLight position={[18, 28, 16]} intensity={1.35} color="#fde68a" castShadow={quality !== 'low'} />
+      {/* Enchanted Night-Sky Castle Atmosphere */}
+      <color attach="background" args={['#08090f']} />
+      <fogExp2 attach="fog" args={['#0c0d16', 0.022]} />
+      <ambientLight intensity={0.3} color="#8b9ab5" />
+      <directionalLight position={[20, 32, 16]} intensity={1.1} color="#c5d4ed" castShadow={quality !== 'low'} />
 
-      {/* Castle Courtyard & Hall Stone Floor */}
+      {/* Flagstone Castle Courtyard & Great Hall Floor */}
       <RigidBody type="fixed" colliders={false} friction={0.8}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[76, 76]} />
-          <meshStandardMaterial color="#272c3d" roughness={0.9} />
+          <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.04} roughness={0.75} />
         </mesh>
         <CuboidCollider args={[38, 0.5, 38]} position={[0, -0.5, 0]} />
       </RigidBody>
 
-      {/* Grand Hall Crimson Runner Carpet */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 4]} receiveShadow>
-        <planeGeometry args={[5.5, 28]} />
-        <meshStandardMaterial color="#6b1d28" roughness={0.85} />
+      {/* Great Hall Crimson Tapestry Runner */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 6]} receiveShadow>
+        <planeGeometry args={[4.4, 28]} />
+        <meshStandardMaterial map={carpetTex.map} bumpMap={carpetTex.bumpMap} bumpScale={0.02} roughness={0.92} />
       </mesh>
 
-      {/* Outer Castle Curtain Walls */}
+      {/* Great Hall Long Oak Banquet Tables with Goblets & Floating Candles */}
+      {[-4.2, 4.2].map((tx, ti) => (
+        <group key={ti} position={[tx, 0, 6]}>
+          <RigidBody type="fixed">
+            <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+              <boxGeometry args={[1.35, 0.9, 13]} />
+              <meshStandardMaterial map={oakTex.map} bumpMap={oakTex.bumpMap} bumpScale={0.03} roughness={0.75} />
+            </mesh>
+          </RigidBody>
+          {[-4.5, -1.5, 1.5, 4.5].map((cz, ci) => (
+            <group key={ci}>
+              {/* Brass Goblet on Table */}
+              <mesh position={[0.25, 1.0, cz]}>
+                <cylinderGeometry args={[0.08, 0.05, 0.18, 10]} />
+                <meshStandardMaterial color="#b9934c" metalness={0.8} roughness={0.3} />
+              </mesh>
+              {/* Floating Wax Candle Overhead */}
+              <FlickeringCandle position={[0, 4.2 + (ci % 2) * 0.45, cz]} withLight={ci % 2 === 0} lightIntensity={2.6} />
+            </group>
+          ))}
+        </group>
+      ))}
+
+      {/* Monumental Gothic Curtain Walls & 4 Corner Castle Towers */}
       <RigidBody type="fixed">
-        <mesh position={[-30, 4, 0]} receiveShadow>
-          <boxGeometry args={[1.5, 8, 62]} />
-          <meshStandardMaterial color="#1e2436" roughness={0.9} />
+        <mesh position={[-30, 5, 0]} receiveShadow>
+          <boxGeometry args={[1.6, 10, 62]} />
+          <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
         </mesh>
-        <mesh position={[30, 4, 0]} receiveShadow>
-          <boxGeometry args={[1.5, 8, 62]} />
-          <meshStandardMaterial color="#1e2436" roughness={0.9} />
+        <mesh position={[30, 5, 0]} receiveShadow>
+          <boxGeometry args={[1.6, 10, 62]} />
+          <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
         </mesh>
-        <mesh position={[0, 4, 28]} receiveShadow>
-          <boxGeometry args={[62, 8, 1.5]} />
-          <meshStandardMaterial color="#1e2436" roughness={0.9} />
+        <mesh position={[0, 5, 28]} receiveShadow>
+          <boxGeometry args={[62, 10, 1.6]} />
+          <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
         </mesh>
-        <mesh position={[-17, 4, -29]} receiveShadow>
-          <boxGeometry args={[28, 8, 1.5]} />
-          <meshStandardMaterial color="#1e2436" roughness={0.9} />
+        <mesh position={[-17, 5, -29]} receiveShadow>
+          <boxGeometry args={[28, 10, 1.6]} />
+          <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
         </mesh>
-        <mesh position={[17, 4, -29]} receiveShadow>
-          <boxGeometry args={[28, 8, 1.5]} />
-          <meshStandardMaterial color="#1e2436" roughness={0.9} />
+        <mesh position={[17, 5, -29]} receiveShadow>
+          <boxGeometry args={[28, 10, 1.6]} />
+          <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
         </mesh>
       </RigidBody>
 
-      {/* Grand Hall Gothic Pillars & Floating Candles */}
-      {[-6, 6].map((x) =>
-        [10, 2, -6].map((z, idx) => (
-          <group key={`${x}_${idx}`} position={[x, 0, z]}>
+      {/* Four Corner Gothic Spires (Impressive from Ground & Aerial Flight) */}
+      {[
+        [-29, 27],
+        [29, 27],
+        [-29, -28],
+        [29, -28],
+      ].map(([tx, tz], i) => (
+        <group key={i} position={[tx, 0, tz]}>
+          <mesh position={[0, 9, 0]} castShadow>
+            <cylinderGeometry args={[3.2, 3.6, 18, 14]} />
+            <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.05} roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 21.5, 0]}>
+            <coneGeometry args={[3.8, 7.2, 14]} />
+            <meshStandardMaterial color="#161820" roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Great Hall Gothic Stone Columns & Volumetric Window Shafts */}
+      {[-7.5, 7.5].map((x, xi) =>
+        [12, 4, -4].map((z, zi) => (
+          <group key={`${x}_${zi}`} position={[x, 0, z]}>
             <RigidBody type="fixed">
-              <mesh position={[0, 3.5, 0]} castShadow>
-                <cylinderGeometry args={[0.55, 0.65, 7, 10]} />
-                <meshStandardMaterial color="#334155" roughness={0.85} />
+              <mesh position={[0, 4.5, 0]} castShadow>
+                <cylinderGeometry args={[0.55, 0.68, 9, 12]} />
+                <meshStandardMaterial map={wallStoneTex.map} bumpMap={wallStoneTex.bumpMap} bumpScale={0.04} roughness={0.88} />
               </mesh>
             </RigidBody>
-            <Float speed={1.5 + idx * 0.2} floatIntensity={0.4}>
-              <mesh position={[0, 5.8, 0]}>
-                <cylinderGeometry args={[0.07, 0.07, 0.45, 8]} />
-                <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={1.6} />
-              </mesh>
-            </Float>
-            <pointLight position={[0, 5.5, 0]} color="#fbbf24" intensity={3.2} distance={13} decay={2} />
+            <WallBrazier position={[xi === 0 ? 0.72 : -0.72, 2.4, 0]} intensity={3.4} />
+            {zi === 1 && (
+              <VolumetricBeam
+                position={[xi === 0 ? -1.5 : 1.5, 5.5, 0]}
+                rotation={[0, 0, xi === 0 ? -0.45 : 0.45]}
+                color="#b8cbe8"
+                height={12}
+                radius={2.8}
+                opacity={0.05}
+              />
+            )}
           </group>
         ))
       )}
 
-      {/* Headmistress Seraphina Corvus (Grand Hall Dais) */}
+      {/* Moving Enchanted Staircase / Gallery Bridge Overhead */}
+      <group ref={movingStairRef} position={[0, 5.2, -16]}>
+        <mesh castShadow>
+          <boxGeometry args={[8.5, 0.45, 2.2]} />
+          <meshStandardMaterial map={wallStoneTex.map} roughness={0.85} />
+        </mesh>
+      </group>
+
+      {/* Headmistress Seraphina Corvus */}
       <NpcCharacter
         id="corvus"
         name="Headmistress Corvus"
         title="Archmage of Astralwick"
         position={[0, 0, -2.5]}
-        robeColor="#312e81"
-        accentColor="#fbbf24"
-        hairColor="#e2e8f0"
+        robeColor="#241e33"
+        accentColor="#b9934c"
+        hairColor="#d8d6cf"
         interactLabel="Speak with Headmistress Corvus"
         onInteract={handleCorvus}
       />
 
-      {/* WEST WING: Library & Magical History Class + Secret Alcove */}
+      {/* WEST WING: Ancient Gothic Library (Tall Bookshelves, Ladder, Reading Desks & Secret Wall) */}
       <group position={[-18, 0, -4]}>
         <RigidBody type="fixed">
-          <mesh position={[-5, 2.2, 0]} castShadow>
-            <boxGeometry args={[1.0, 4.4, 10]} />
-            <meshStandardMaterial color="#422a1d" roughness={0.8} />
+          {[-4, 0, 4].map((zOff, i) => (
+            <mesh key={i} position={[-6.5, 3.0, zOff]} castShadow>
+              <boxGeometry args={[1.1, 6.0, 3.2]} />
+              <meshStandardMaterial map={oakTex.map} bumpMap={oakTex.bumpMap} bumpScale={0.03} roughness={0.8} />
+            </mesh>
+          ))}
+          {/* Library Reading Table */}
+          <mesh position={[-2.2, 0.48, 2.5]} castShadow>
+            <boxGeometry args={[2.2, 0.96, 1.3]} />
+            <meshStandardMaterial map={oakTex.map} roughness={0.75} />
           </mesh>
         </RigidBody>
+        {/* Rolling Wooden Ladder */}
+        <mesh position={[-5.7, 2.6, 0]} rotation={[0, 0, 0.14]}>
+          <boxGeometry args={[0.15, 5.2, 0.7]} />
+          <meshStandardMaterial map={oakTex.map} roughness={0.75} />
+        </mesh>
+        <FlickeringCandle position={[-2.2, 1.15, 2.5]} lightIntensity={3.2} />
+
         {/* Secret Sliding Bookshelf Wall */}
         <mesh ref={secretDoorRef} position={[0, 2.1, -8]} castShadow>
           <boxGeometry args={[4.5, 4.2, 0.7]} />
-          <meshStandardMaterial color="#3b2618" emissive={secretOpen ? '#fbbf24' : '#000000'} emissiveIntensity={0.3} />
+          <meshStandardMaterial map={oakTex.map} bumpMap={oakTex.bumpMap} bumpScale={0.04} emissive={secretOpen ? '#b9934c' : '#000000'} emissiveIntensity={0.2} />
         </mesh>
-        <pointLight position={[0, 2.5, -10.5]} color="#fbbf24" intensity={secretOpen ? 5 : 0.8} distance={10} />
+        <pointLight position={[0, 2.5, -10.5]} color="#ffcf70" intensity={secretOpen ? 4.5 : 0.6} distance={10} />
       </group>
 
       <NpcCharacter
@@ -474,26 +533,26 @@ export const AstralwickCastleEnv: React.FC = () => {
         title="Magical History Class"
         position={[-16, 0, -2]}
         rotationY={Math.PI * 0.4}
-        robeColor="#4c1d95"
-        accentColor="#c4b5fd"
-        hairColor="#cbd5e1"
+        robeColor="#2c1f35"
+        accentColor="#b9934c"
+        hairColor="#c4c2bd"
         interactLabel="Attend Magical History Class"
         onInteract={handleSterling}
       />
 
-      {/* NORTH-WEST: Potion Lab */}
+      {/* NORTH-WEST: Potion Laboratory */}
       <group position={[-12, 0, 6]}>
         <RigidBody type="fixed">
           <mesh position={[0, 0.55, 0]} castShadow>
             <sphereGeometry args={[0.75, 16, 16]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.35} />
+            <meshStandardMaterial color="#181a1f" metalness={0.78} roughness={0.38} />
           </mesh>
         </RigidBody>
         <mesh position={[0, 1.05, 0]}>
           <cylinderGeometry args={[0.55, 0.55, 0.1, 16]} />
-          <meshStandardMaterial color="#34d399" emissive="#10b981" emissiveIntensity={2.2} toneMapped={false} />
+          <meshStandardMaterial color="#679b73" emissive="#407a4d" emissiveIntensity={1.6} toneMapped={false} />
         </mesh>
-        <pointLight position={[0, 1.8, 0]} color="#34d399" intensity={5} distance={10} />
+        <pointLight position={[0, 1.8, 0]} color="#7fb88c" intensity={4} distance={10} />
       </group>
 
       <NpcCharacter
@@ -502,23 +561,23 @@ export const AstralwickCastleEnv: React.FC = () => {
         title="Potion-Making Class"
         position={[-14.5, 0, 7.5]}
         rotationY={Math.PI * 0.35}
-        robeColor="#065f46"
-        accentColor="#34d399"
-        hairColor="#5b2c1d"
+        robeColor="#1b2b22"
+        accentColor="#b9934c"
+        hairColor="#4a2819"
         interactLabel="Speak with Prof. Thorne (Potions)"
         onInteract={handleThorne}
       />
 
-      {/* EAST WING: Spellcasting Class & Practice Orbs */}
+      {/* EAST WING: Spellcasting Class */}
       <NpcCharacter
         id="flint"
         name="Prof. Ignatius Flint"
         title="Spellcasting Class"
         position={[15, 0, -3]}
         rotationY={-Math.PI * 0.4}
-        robeColor="#7f1d1d"
-        accentColor="#fbbf24"
-        hairColor="#1e293b"
+        robeColor="#451a1d"
+        accentColor="#b9934c"
+        hairColor="#1f2024"
         interactLabel="Attend Spellcasting Class"
         onInteract={handleFlint}
       />
@@ -526,13 +585,13 @@ export const AstralwickCastleEnv: React.FC = () => {
       {SPELL_TARGET_POS.map((t) => {
         const hit = hitTargets.includes(t.id);
         return (
-          <Float key={t.id} speed={2.2} floatIntensity={0.45}>
+          <Float key={t.id} speed={2.0} floatIntensity={0.4}>
             <mesh position={t.pos}>
-              <octahedronGeometry args={[0.48, 0]} />
+              <octahedronGeometry args={[0.45, 0]} />
               <meshStandardMaterial
-                color={hit ? '#34d399' : '#38bdf8'}
-                emissive={hit ? '#10b981' : '#0ea5e9'}
-                emissiveIntensity={hit ? 2.5 : 1.6}
+                color={hit ? '#7fb88c' : '#8cb3d9'}
+                emissive={hit ? '#4d8c5a' : '#527ba3'}
+                emissiveIntensity={hit ? 2.2 : 1.5}
                 toneMapped={false}
               />
             </mesh>
@@ -540,34 +599,34 @@ export const AstralwickCastleEnv: React.FC = () => {
         );
       })}
 
-      {/* NORTH-EAST COURTYARD: Creature Care & Broom Flying Lesson */}
+      {/* COURTYARD: Creature Care & Broom Flying Grounds */}
       <group ref={mothRef} position={[6, 1.6, 8]}>
         <mesh>
-          <sphereGeometry args={[0.2, 10, 10]} />
-          <meshStandardMaterial color="#fde047" emissive="#fbbf24" emissiveIntensity={2.2} toneMapped={false} />
+          <sphereGeometry args={[0.16, 10, 10]} />
+          <meshStandardMaterial color="#e5c17b" emissive="#c99438" emissiveIntensity={1.9} toneMapped={false} />
         </mesh>
-        <mesh position={[-0.28, 0.05, 0]} rotation={[0, 0, 0.35]}>
-          <boxGeometry args={[0.45, 0.04, 0.35]} />
-          <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={1.2} />
+        <mesh position={[-0.26, 0.05, 0]} rotation={[0, 0, 0.35]}>
+          <boxGeometry args={[0.4, 0.03, 0.32]} />
+          <meshStandardMaterial color="#90b4d8" emissive="#5e88b5" emissiveIntensity={1.0} />
         </mesh>
-        <mesh position={[0.28, 0.05, 0]} rotation={[0, 0, -0.35]}>
-          <boxGeometry args={[0.45, 0.04, 0.35]} />
-          <meshStandardMaterial color="#7dd3fc" emissive="#38bdf8" emissiveIntensity={1.2} />
+        <mesh position={[0.26, 0.05, 0]} rotation={[0, 0, -0.35]}>
+          <boxGeometry args={[0.4, 0.03, 0.32]} />
+          <meshStandardMaterial color="#90b4d8" emissive="#5e88b5" emissiveIntensity={1.0} />
         </mesh>
       </group>
 
       <group ref={spriteRef} position={[10, 0.5, 6]}>
         <mesh castShadow>
           <dodecahedronGeometry args={[0.35, 0]} />
-          <meshStandardMaterial color="#64748b" roughness={0.8} />
+          <meshStandardMaterial map={wallStoneTex.map} roughness={0.85} />
         </mesh>
-        <mesh position={[0.1, 0.15, 0.28]}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshBasicMaterial color="#34d399" />
+        <mesh position={[0.1, 0.14, 0.28]}>
+          <sphereGeometry args={[0.04, 8, 8]} />
+          <meshBasicMaterial color="#7fb88c" />
         </mesh>
-        <mesh position={[-0.1, 0.15, 0.28]}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-          <meshBasicMaterial color="#34d399" />
+        <mesh position={[-0.1, 0.14, 0.28]}>
+          <sphereGeometry args={[0.04, 8, 8]} />
+          <meshBasicMaterial color="#7fb88c" />
         </mesh>
       </group>
 
@@ -576,53 +635,55 @@ export const AstralwickCastleEnv: React.FC = () => {
         <RigidBody type="fixed">
           <mesh position={[0, 0.5, 0]}>
             <boxGeometry args={[1.0, 1.0, 0.4]} />
-            <meshStandardMaterial color="#4a2c1d" />
+            <meshStandardMaterial map={oakTex.map} roughness={0.75} />
           </mesh>
         </RigidBody>
         <mesh position={[0, 1.15, 0]} rotation={[0, 0, Math.PI / 6]}>
           <cylinderGeometry args={[0.04, 0.04, 1.8, 8]} />
-          <meshStandardMaterial color="#7c2d12" />
+          <meshStandardMaterial color="#4a2815" />
         </mesh>
       </group>
 
-      {/* 5 Sky Rings for Broom Flying Lesson */}
+      {/* 5 Golden Brass Sky Rings */}
       {SKY_RINGS.map((r) => {
         const passed = ringsPassed.includes(r.id);
         return (
           <mesh key={r.id} position={r.pos} rotation={[0, Math.PI / 4, 0]}>
-            <torusGeometry args={[1.45, 0.11, 10, 28]} />
+            <torusGeometry args={[1.45, 0.1, 10, 28]} />
             <meshStandardMaterial
-              color={passed ? '#34d399' : '#fbbf24'}
-              emissive={passed ? '#10b981' : '#f59e0b'}
-              emissiveIntensity={2.2}
+              color={passed ? '#7fb88c' : '#c9a155'}
+              emissive={passed ? '#4d8c5a' : '#a87c32'}
+              emissiveIntensity={1.9}
               toneMapped={false}
             />
           </mesh>
         );
       })}
 
-      {/* Ingredients & Secret Collectibles */}
-      <CollectibleItem worldObjId="castle_moonpetal" itemId="moonpetal_herb" label="Moonpetal Sprig" position={[-9.5, 0.8, 8.5]} color="#34d399" kind="herb" />
-      <CollectibleItem worldObjId="castle_pollen" itemId="sunflare_pollen" label="Sunflare Pollen" position={[-10.5, 0.9, 3.2]} color="#fbbf24" />
-      <CollectibleItem worldObjId="castle_dew" itemId="crystal_dew" label="Crystal Spring Dew" position={[2.5, 0.9, 10.5]} color="#38bdf8" kind="flask" />
-      <CollectibleItem worldObjId="castle_ember_root" itemId="ember_root" label="Ember-Root Bark" position={[-18, 0.9, -15.5]} color="#f97316" kind="herb" />
-      <CollectibleItem worldObjId="castle_shard_secret" itemId="starlight_shard" label="Starlight Shard" position={[-17, 1.0, -16.5]} />
-      <CollectibleItem worldObjId="castle_shard_courtyard" itemId="starlight_shard" label="Starlight Shard" position={[14, 1.0, 12]} />
+      {/* Ingredients & Collectibles */}
+      <CollectibleItem worldObjId="castle_moonpetal" itemId="moonpetal_herb" label="Moonpetal Sprig" position={[-9.5, 0.8, 8.5]} color="#7fb88c" kind="herb" />
+      <CollectibleItem worldObjId="castle_pollen" itemId="sunflare_pollen" label="Sunflare Pollen" position={[-10.5, 0.9, 3.2]} color="#e5c17b" />
+      <CollectibleItem worldObjId="castle_dew" itemId="crystal_dew" label="Crystal Spring Dew" position={[2.5, 0.9, 10.5]} color="#8cb3d9" kind="flask" />
+      <CollectibleItem worldObjId="castle_ember_root" itemId="ember_root" label="Ember-Root Bark" position={[-18, 0.9, -15.5]} color="#d4884c" kind="herb" />
+      <CollectibleItem worldObjId="castle_shard_secret" itemId="starlight_shard" label="Starlight Shard" position={[-17, 1.0, -16.5]} color="#e5c17b" />
+      <CollectibleItem worldObjId="castle_shard_courtyard" itemId="starlight_shard" label="Starlight Shard" position={[14, 1.0, 12]} color="#e5c17b" />
 
-      {/* Whispering Woods Gate (North) */}
+      {/* North Forest Gate */}
       <group position={[0, 0, -27.5]}>
+        <WallBrazier position={[-2.2, 2.0, 0.5]} intensity={3.5} />
+        <WallBrazier position={[2.2, 2.0, 0.5]} intensity={3.5} />
         <mesh position={[0, 2.4, 0]}>
-          <torusGeometry args={[1.8, 0.14, 10, 32]} />
+          <torusGeometry args={[1.8, 0.12, 10, 32]} />
           <meshStandardMaterial
-            color={lessonsDone ? '#34d399' : '#475569'}
-            emissive={lessonsDone ? '#10b981' : '#1e293b'}
-            emissiveIntensity={lessonsDone ? 2.2 : 0.3}
+            color={lessonsDone ? '#7fb88c' : '#3a3d45'}
+            emissive={lessonsDone ? '#4d8c5a' : '#181a1f'}
+            emissiveIntensity={lessonsDone ? 1.8 : 0.25}
             toneMapped={false}
           />
         </mesh>
       </group>
 
-      <Sparkles count={sparkleCount} scale={[56, 8, 56]} position={[0, 4, 0]} size={2.4} speed={0.4} color="#fde68a" />
+      <Sparkles count={sparkleCount} scale={[56, 8, 56]} position={[0, 4, 0]} size={1.6} speed={0.25} color="#dfc283" />
     </group>
   );
 };

@@ -1,9 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Float, Sparkles } from '@react-three/drei';
+import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { WizardCharacterModel } from '../../characters/player/WizardCharacterModel';
 import { useGameStore } from '../../core/game-state/useGameStore';
+import { getCobbleTexture, getStoneTexture, getWoodTexture } from '../materials/ProceduralTextures';
+import { FlickeringCandle, VolumetricBeam, WallBrazier } from '../materials/CinematicAtmosphere';
 
 interface MainMenuBackdropProps {
   showCharacterPreview: boolean;
@@ -14,109 +16,125 @@ export const MainMenuBackdrop: React.FC<MainMenuBackdropProps> = ({ showCharacte
   const equippedWandId = useGameStore((s) => s.equippedWandId);
   const quality = useGameStore((s) => s.settings.quality);
 
-  const ring1Ref = useRef<THREE.Mesh>(null);
-  const ring2Ref = useRef<THREE.Mesh>(null);
-  const orbRef = useRef<THREE.Mesh>(null);
+  const cobbleTex = useMemo(() => getCobbleTexture(8, 8), []);
+  const stoneTex = useMemo(() => getStoneTexture(3, 4, '#3c3e45'), []);
+  const woodTex = useMemo(() => getWoodTexture(2, 3, '#382417'), []);
+
+  const camLookRef = useRef(new THREE.Vector3(0, 1.8, 0));
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (ring1Ref.current) {
-      ring1Ref.current.rotation.z = t * 0.25;
-      ring1Ref.current.rotation.x = Math.sin(t * 0.4) * 0.25;
-    }
-    if (ring2Ref.current) {
-      ring2Ref.current.rotation.y = t * 0.35;
-      ring2Ref.current.rotation.z = -t * 0.18;
-    }
-    if (orbRef.current) {
-      orbRef.current.position.y = 2.6 + Math.sin(t * 1.4) * 0.2;
-    }
-    state.camera.position.lerp(
-      new THREE.Vector3(showCharacterPreview ? 1.8 : 0, showCharacterPreview ? 1.65 : 2.3, showCharacterPreview ? 4.2 : 8.5),
-      0.06
-    );
-    state.camera.lookAt(showCharacterPreview ? 0.55 : 0, showCharacterPreview ? 1.05 : 1.8, 0);
+    const targetPos = showCharacterPreview
+      ? new THREE.Vector3(1.55, 1.55, 3.85)
+      : new THREE.Vector3(Math.sin(t * 0.12) * 0.65, 2.25, 8.6);
+    const targetLook = showCharacterPreview
+      ? new THREE.Vector3(0.45, 1.05, 0)
+      : new THREE.Vector3(0, 2.1, -3);
+
+    state.camera.position.lerp(targetPos, 0.05);
+    camLookRef.current.lerp(targetLook, 0.05);
+    state.camera.lookAt(camLookRef.current);
   });
 
-  const sparkleCount = quality === 'low' ? 35 : quality === 'medium' ? 75 : 130;
+  const sparkleCount = quality === 'low' ? 24 : quality === 'medium' ? 55 : 95;
 
   return (
     <group>
-      <color attach="background" args={['#070a14']} />
-      <fog attach="fog" args={['#070a14', 9, 32]} />
-      <ambientLight intensity={0.55} color="#a5b4fc" />
-      <directionalLight position={[5, 8, 6]} intensity={1.6} color="#fde68a" />
-      <pointLight position={[-4, 3, 4]} intensity={4} color="#38bdf8" distance={14} decay={2} />
+      <color attach="background" args={['#07080d']} />
+      <fogExp2 attach="fog" args={['#0b0d14', 0.055]} />
+      <ambientLight intensity={0.26} color="#7c8da8" />
+      <directionalLight position={[-10, 18, 6]} intensity={0.95} color="#a9bddc" castShadow={quality !== 'low'} />
 
-      {/* Ancient Stone Dais */}
-      <mesh position={[0, -0.2, 0]} receiveShadow>
-        <cylinderGeometry args={[3.2, 3.8, 0.4, 32]} />
-        <meshStandardMaterial color="#1e2436" roughness={0.75} />
+      {/* Damp Cobblestone Courtyard */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[42, 42]} />
+        <meshStandardMaterial
+          map={cobbleTex.map}
+          bumpMap={cobbleTex.bumpMap}
+          bumpScale={0.04}
+          roughness={0.45}
+          metalness={0.12}
+        />
       </mesh>
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[2.1, 2.3, 48]} />
-        <meshStandardMaterial color="#d4af37" emissive="#fbbf24" emissiveIntensity={1.2} />
+
+      {/* Carved Stone Dais */}
+      <mesh position={[0, 0.06, 0]} receiveShadow>
+        <cylinderGeometry args={[2.6, 2.9, 0.16, 32]} />
+        <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.03} roughness={0.85} />
       </mesh>
 
       {showCharacterPreview ? (
-        <group position={[0, 0, 0]}>
+        <group position={[0, 0.14, 0]}>
           <WizardCharacterModel
             customization={customization}
             equippedWandId={equippedWandId ?? 'wand_silverwood'}
             previewMode
           />
+          <FlickeringCandle position={[-1.4, 1.1, 0.6]} lightIntensity={3.5} />
+          <FlickeringCandle position={[1.4, 1.1, 0.6]} lightIntensity={3.5} />
         </group>
       ) : (
         <group>
-          {/* Floating Astral Philosopher's Relic */}
-          <Float speed={1.6} rotationIntensity={0.4} floatIntensity={0.5}>
-            <mesh ref={orbRef} position={[0, 2.6, 0]}>
-              <octahedronGeometry args={[0.68, 0]} />
-              <meshStandardMaterial
-                color="#fbbf24"
-                emissive="#f59e0b"
-                emissiveIntensity={2.1}
-                metalness={0.3}
-                roughness={0.2}
-                toneMapped={false}
-              />
+          {/* Monumental Gothic Castle Archway Behind */}
+          <group position={[0, 0, -4.5]}>
+            {/* Left & Right Stone Buttress Columns */}
+            <mesh position={[-2.6, 3.4, 0]} castShadow receiveShadow>
+              <boxGeometry args={[1.2, 6.8, 1.3]} />
+              <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.05} roughness={0.88} />
             </mesh>
-          </Float>
-          <mesh ref={ring1Ref} position={[0, 2.6, 0]}>
-            <torusGeometry args={[1.65, 0.045, 10, 48]} />
-            <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.2} />
-          </mesh>
-          <mesh ref={ring2Ref} position={[0, 2.6, 0]}>
-            <torusGeometry args={[2.2, 0.035, 10, 48]} />
-            <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.2} />
-          </mesh>
+            <mesh position={[2.6, 3.4, 0]} castShadow receiveShadow>
+              <boxGeometry args={[1.2, 6.8, 1.3]} />
+              <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.05} roughness={0.88} />
+            </mesh>
+            {/* Gothic Arch Lintel */}
+            <mesh position={[0, 6.4, 0]} castShadow>
+              <boxGeometry args={[6.8, 1.2, 1.4]} />
+              <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.05} roughness={0.88} />
+            </mesh>
+            {/* Heavy Oak Castle Doors (Slightly Ajar) */}
+            <mesh position={[-0.95, 2.5, -0.15]} rotation={[0, 0.14, 0]} castShadow>
+              <boxGeometry args={[1.9, 5.0, 0.2]} />
+              <meshStandardMaterial map={woodTex.map} bumpMap={woodTex.bumpMap} bumpScale={0.03} roughness={0.78} />
+            </mesh>
+            <mesh position={[0.95, 2.5, -0.15]} rotation={[0, -0.14, 0]} castShadow>
+              <boxGeometry args={[1.9, 5.0, 0.2]} />
+              <meshStandardMaterial map={woodTex.map} bumpMap={woodTex.bumpMap} bumpScale={0.03} roughness={0.78} />
+            </mesh>
 
-          {/* Floating Candle Lanterns */}
-          {[
-            [-3.8, 2.4, -2.5],
-            [3.9, 3.0, -3.0],
-            [-2.5, 4.1, -4.5],
-            [2.6, 3.8, -4.0],
-            [-5.2, 3.2, -1.0],
-            [5.0, 2.2, -1.5],
-          ].map((pos, idx) => (
-            <Float key={idx} speed={1.2 + idx * 0.15} floatIntensity={0.6}>
-              <group position={pos as [number, number, number]}>
-                <mesh>
-                  <cylinderGeometry args={[0.07, 0.07, 0.35, 8]} />
-                  <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={0.8} />
-                </mesh>
-                <mesh position={[0, 0.24, 0]}>
-                  <sphereGeometry args={[0.055, 8, 8]} />
-                  <meshBasicMaterial color="#fde047" />
-                </mesh>
-              </group>
-            </Float>
-          ))}
+            {/* Distant Castle Towers Flanking */}
+            <mesh position={[-7.5, 6, -5]} castShadow>
+              <cylinderGeometry args={[1.9, 2.2, 14, 12]} />
+              <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.04} roughness={0.9} />
+            </mesh>
+            <mesh position={[-7.5, 14.8, -5]}>
+              <coneGeometry args={[2.3, 4.2, 12]} />
+              <meshStandardMaterial color="#181b24" roughness={0.85} />
+            </mesh>
+            <mesh position={[7.5, 6.5, -5.5]} castShadow>
+              <cylinderGeometry args={[2.0, 2.3, 15, 12]} />
+              <meshStandardMaterial map={stoneTex.map} bumpMap={stoneTex.bumpMap} bumpScale={0.04} roughness={0.9} />
+            </mesh>
+            <mesh position={[7.5, 15.8, -5.5]}>
+              <coneGeometry args={[2.4, 4.4, 12]} />
+              <meshStandardMaterial color="#181b24" roughness={0.85} />
+            </mesh>
+
+            {/* Iron Torch Braziers & Warm Interior Glow */}
+            <WallBrazier position={[-1.85, 2.1, 0.85]} intensity={4.8} />
+            <WallBrazier position={[1.85, 2.1, 0.85]} intensity={4.8} />
+            <pointLight position={[0, 2.4, -1.2]} color="#ffaa45" intensity={6} distance={14} decay={2} />
+          </group>
+
+          {/* Moonlight Shaft & Floating Wax Candles */}
+          <VolumetricBeam position={[-2.5, 6.2, -1]} rotation={[0.2, 0, -0.25]} color="#9ab3d8" height={12} radius={3.0} opacity={0.055} />
+          <FlickeringCandle position={[-2.8, 2.3, 1.5]} lightIntensity={2.2} />
+          <FlickeringCandle position={[2.8, 2.6, 1.2]} lightIntensity={2.2} />
+          <FlickeringCandle position={[-1.9, 3.1, -1.8]} withLight={false} />
+          <FlickeringCandle position={[1.9, 3.3, -1.9]} withLight={false} />
         </group>
       )}
 
-      <Sparkles count={sparkleCount} scale={[16, 7, 14]} position={[0, 2.5, -1]} size={2.4} speed={0.35} color="#fde68a" />
+      <Sparkles count={sparkleCount} scale={[14, 6, 12]} position={[0, 2.5, -1]} size={1.6} speed={0.22} color="#e5c17b" />
     </group>
   );
 };
