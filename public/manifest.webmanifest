@@ -1,0 +1,11 @@
+{
+  "name": "The Philosopher's Legacy",
+  "short_name": "Philosopher's Legacy",
+  "description": "3D Open-World Magical Adventure Game",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080b14",
+  "theme_color": "#0d111d",
+  "icons": []
+}
