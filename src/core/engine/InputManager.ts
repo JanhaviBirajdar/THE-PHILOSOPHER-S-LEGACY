@@ -125,7 +125,8 @@ class InputManager {
         case 'Digit2':
         case 'Digit3':
         case 'Digit4':
-        case 'Digit5': {
+        case 'Digit5':
+        case 'Digit6': {
           const idx = Number(code.replace('Digit', '')) - 1;
           this.uiCallbacks.onSpellKey?.(idx);
           break;

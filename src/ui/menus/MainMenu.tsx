@@ -39,7 +39,7 @@ export const MainMenu: React.FC = () => {
             THE PHILOSOPHER&apos;S LEGACY
           </h1>
           <p className="mt-3 text-sm italic text-slate-300 sm:text-base">
-            &ldquo;Discover the Magic. Uncover the Mystery. Become a Legend.&rdquo;
+            &ldquo;Every Legend Begins With a Secret.&rdquo;
           </p>
         </motion.div>
 

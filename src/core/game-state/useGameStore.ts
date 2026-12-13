@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import {
   ActiveDialogue,
   CinematicState,
+  CreatureEntry,
+  EndingId,
   GameSaveData,
   GameScreen,
   GameSettings,
@@ -9,243 +11,23 @@ import {
   PlayerCustomization,
   PlayerRuntimeTelemetry,
   QuestDefinition,
-  SpellDefinition,
   SpellId,
-  WandDefinition,
   ZoneId,
 } from './types';
 import { eventBus } from '../event-system/EventBus';
+import {
+  INITIAL_CREATURES,
+  ITEM_CATALOG,
+  POTION_RECIPES,
+  SPELL_CATALOG,
+  WAND_CATALOG,
+  createInitialQuests,
+} from '../../chapters/chapterData';
+
+export { WAND_CATALOG, SPELL_CATALOG, ITEM_CATALOG, POTION_RECIPES };
 
 export const SAVE_STORAGE_KEY = 'philosophers_legacy_save_v1';
 export const SETTINGS_STORAGE_KEY = 'philosophers_legacy_settings_v1';
-
-export const WAND_CATALOG: WandDefinition[] = [
-  {
-    id: 'wand_silverwood',
-    name: 'Silverwood & Dawn-Plume',
-    wood: 'Silverwood',
-    core: 'Phoenix Dawn-Plume',
-    length: '11.5 inches',
-    flexibility: 'Supple & Harmonic',
-    color: '#d8c39a',
-    trailColor: '#fbbf24',
-    description: 'Warm, luminous resonance tuned to illumination and protective charms.',
-  },
-  {
-    id: 'wand_elder_quartz',
-    name: 'Starlight Elder & Celestial Quartz',
-    wood: 'Starlight Elder',
-    core: 'Astral Quartz Shard',
-    length: '12.25 inches',
-    flexibility: 'Unbending Precision',
-    color: '#6e7f91',
-    trailColor: '#38bdf8',
-    description: 'Channeling crisp azure arcana, favored by scholars of levitation and runic locks.',
-  },
-  {
-    id: 'wand_blackthorn',
-    name: 'Blackthorn & Ember-Heart',
-    wood: 'Charred Blackthorn',
-    core: 'Salamander Ember-Heart',
-    length: '10.75 inches',
-    flexibility: 'Springy & Bold',
-    color: '#3b2c2a',
-    trailColor: '#f97316',
-    description: 'Fierce kinetic focus that amplifies force pulses and brave spellwork.',
-  },
-  {
-    id: 'wand_moonash',
-    name: 'Moon-Ash & Willow-Thread',
-    wood: 'Moon-Ash',
-    core: 'Forest Willow-Thread',
-    length: '12 inches',
-    flexibility: 'Whippy & Balanced',
-    color: '#b8c4b0',
-    trailColor: '#34d399',
-    description: 'Attuned to living essence, nature mysteries, and gentle restoration.',
-  },
-];
-
-export const SPELL_CATALOG: Record<SpellId, SpellDefinition> = {
-  lumis: {
-    id: 'lumis',
-    name: 'Lumis',
-    incantation: 'Lumis Aeterna',
-    description: 'Projects a radiant orb of starlight to illuminate dark shrines and reveal hidden runes.',
-    color: '#fde047',
-    secondaryColor: '#f59e0b',
-    cooldown: 0.9,
-    manaCost: 8,
-    keyHint: '1',
-    unlocked: false,
-  },
-  kinetis: {
-    id: 'kinetis',
-    name: 'Kinetis',
-    incantation: 'Kinetis Levitas',
-    description: 'Launches an arcane force bolt that activates resonance crystals and levitates runic keystones.',
-    color: '#38bdf8',
-    secondaryColor: '#818cf8',
-    cooldown: 0.7,
-    manaCost: 12,
-    keyHint: '2',
-    unlocked: false,
-  },
-  reparo: {
-    id: 'reparo',
-    name: 'Reparo',
-    incantation: 'Reparo Antiqua',
-    description: 'Mends fractured stone bridges and ancient clockwork mechanisms.',
-    color: '#34d399',
-    secondaryColor: '#10b981',
-    cooldown: 1.5,
-    manaCost: 15,
-    keyHint: '3',
-    unlocked: false,
-  },
-  aegis: {
-    id: 'aegis',
-    name: 'Aegis',
-    incantation: 'Aegis Ward',
-    description: 'Summons a shimmering spherical barrier against hazards.',
-    color: '#c084fc',
-    secondaryColor: '#a855f7',
-    cooldown: 3.0,
-    manaCost: 20,
-    keyHint: '4',
-    unlocked: false,
-  },
-  ventus: {
-    id: 'ventus',
-    name: 'Ventus',
-    incantation: 'Ventus Gale',
-    description: 'Conjures a directional gust to spin windmills and clear mist.',
-    color: '#67e8f9',
-    secondaryColor: '#22d3ee',
-    cooldown: 1.8,
-    manaCost: 14,
-    keyHint: '5',
-    unlocked: false,
-  },
-  accio: {
-    id: 'accio',
-    name: 'Accio',
-    incantation: 'Accio Tether',
-    description: 'Draws distant magical collectibles and keystones toward your hand.',
-    color: '#fb7185',
-    secondaryColor: '#f43f5e',
-    cooldown: 1.2,
-    manaCost: 10,
-    keyHint: '6',
-    unlocked: false,
-  },
-};
-
-export const ITEM_CATALOG: Record<string, Omit<InventoryItem, 'quantity'>> = {
-  astrawick_invitation: {
-    id: 'astrawick_invitation',
-    name: 'Astralwick Academy Invitation',
-    category: 'quest_items',
-    description: 'A heavy parchment letter sealed in crimson wax bearing the golden astrolabe crest of Astralwick Academy.',
-    rarity: 'legendary',
-    icon: 'scroll',
-  },
-  primer_luminous_arts: {
-    id: 'primer_luminous_arts',
-    name: 'Primer of Luminous Arts',
-    category: 'spellbooks',
-    description: 'An introductory grimoire detailing the Lumis illumination charm and Kinetis force invocation.',
-    rarity: 'rare',
-    icon: 'book',
-  },
-  starlight_shard: {
-    id: 'starlight_shard',
-    name: 'Starlight Shard',
-    category: 'collectibles',
-    description: 'A crystallized mote of fallen starlight humming with ancient alchemy.',
-    rarity: 'uncommon',
-    icon: 'sparkles',
-  },
-  moonpetal_herb: {
-    id: 'moonpetal_herb',
-    name: 'Moonpetal Sprig',
-    category: 'ingredients',
-    description: 'Silvery nocturnal flora prized by apothecaries for calming draughts.',
-    rarity: 'common',
-    icon: 'leaf',
-  },
-  brass_astrolabe_charm: {
-    id: 'brass_astrolabe_charm',
-    name: 'Pocket Astrolabe',
-    category: 'magical_objects',
-    description: 'Its miniature rings spin toward nearby arcane anomalies.',
-    rarity: 'rare',
-    icon: 'compass',
-    usable: true,
-  },
-};
-
-export function createInitialQuests(): QuestDefinition[] {
-  return [
-    {
-      id: 'q_ch1_awakening',
-      chapter: 1,
-      title: 'Whispers in the Garden',
-      description: 'Strange phenomena stir around Bramblewood Cottage. Investigate the three magical anomalies in the yard.',
-      status: 'active',
-      objectives: [
-        { id: 'obj_inspect_lanterns', description: 'Inspect the levitating porch lanterns', completed: false },
-        { id: 'obj_inspect_sundial', description: 'Read the glowing rune on the garden sundial', completed: false },
-        { id: 'obj_inspect_relic', description: 'Touch the humming relic chest by the old oak', completed: false },
-      ],
-    },
-    {
-      id: 'q_ch1_envoy',
-      chapter: 1,
-      title: 'The Midnight Envoy',
-      description: 'Speak with Envoy Aurelia Vance at the garden gate and step through the Moonstone Waygate to Lanternwick Market.',
-      status: 'locked',
-      objectives: [
-        { id: 'obj_speak_aurelia', description: 'Receive the invitation from Envoy Aurelia', completed: false },
-        { id: 'obj_enter_waygate', description: 'Step through the Moonstone Waygate', completed: false },
-      ],
-    },
-    {
-      id: 'q_ch2_supplies',
-      chapter: 2,
-      title: 'Tools of the Craft',
-      description: 'Explore Lanternwick Market, choose your bound wand at Vespera\'s Fine Wands, and collect the Primer of Luminous Arts.',
-      status: 'locked',
-      objectives: [
-        { id: 'obj_choose_wand', description: 'Select your wand from Vespera\'s Wand Shop', completed: false },
-        { id: 'obj_collect_spellbook', description: 'Collect the Primer of Luminous Arts', completed: false },
-      ],
-    },
-    {
-      id: 'q_ch2_trial',
-      chapter: 2,
-      title: 'The Sealed Archive Gate',
-      description: 'Cast Lumis to reveal the shadowed rune pedestal, then strike all 3 Resonance Crystals with Kinetis to unseal the Archive Gate.',
-      status: 'locked',
-      objectives: [
-        { id: 'obj_cast_lumis', description: 'Illuminate the Shadowed Pedestal using Lumis (1 + F)', completed: false },
-        { id: 'obj_activate_crystals', description: 'Resonate the 3 Arcane Crystals using Kinetis (2 + F)', completed: false, currentCount: 0, targetCount: 3 },
-        { id: 'obj_pass_gate', description: 'Walk through the unsealed Archive Gate', completed: false },
-      ],
-    },
-    {
-      id: 'q_side_shards',
-      chapter: 1,
-      title: 'Fallen Starlight',
-      description: 'Gather glowing Starlight Shards scattered across Bramblewood and Lanternwick Market.',
-      isSideQuest: true,
-      status: 'active',
-      objectives: [
-        { id: 'obj_collect_shards', description: 'Collect Starlight Shards', completed: false, currentCount: 0, targetCount: 5 },
-      ],
-    },
-  ];
-}
 
 export const DEFAULT_CUSTOMIZATION: PlayerCustomization = {
   name: 'Rowan Ashford',
@@ -292,7 +74,20 @@ export function readSavedGame(): GameSaveData | null {
   }
 }
 
-export type ActivePanel = 'none' | 'inventory' | 'journal' | 'map' | 'pause' | 'settings' | 'howto' | 'wand_shop' | 'multiplayer' | 'spell_wheel';
+export type ActivePanel =
+  | 'none'
+  | 'inventory'
+  | 'journal'
+  | 'map'
+  | 'pause'
+  | 'settings'
+  | 'howto'
+  | 'wand_shop'
+  | 'potion_lab'
+  | 'creatures'
+  | 'chamber_chess'
+  | 'multiplayer'
+  | 'spell_wheel';
 
 interface ToastMessage {
   id: string;
@@ -300,6 +95,48 @@ interface ToastMessage {
   subtitle?: string;
   kind: 'info' | 'quest' | 'spell' | 'item';
 }
+
+const ZONE_CHAPTER_MAP: Record<ZoneId, number> = {
+  mysterious_home: 1,
+  magical_market: 2,
+  enchanted_train: 3,
+  astralwick_castle: 4,
+  forbidden_forest: 6,
+  underground_chambers: 7,
+};
+
+const ZONE_CINEMATICS: Partial<Record<ZoneId, { id: string; title: string; subtitle: string; flag: string }>> = {
+  magical_market: {
+    id: 'ch2_opening',
+    title: 'Chapter II: Lanternwick Market',
+    subtitle: 'Cobblestones hum beneath floating brass lamps. Seek Vespera\'s Fine Wands ahead.',
+    flag: 'visited_market',
+  },
+  enchanted_train: {
+    id: 'ch3_opening',
+    title: 'Chapter III: The Enchanted Express',
+    subtitle: 'Steam curls across moonlit peaks as the scarlet locomotive races toward Astralwick.',
+    flag: 'visited_train',
+  },
+  astralwick_castle: {
+    id: 'ch4_opening',
+    title: 'Chapter IV: Astralwick Castle',
+    subtitle: 'Candlelit spires rise above the mist. Welcome to your magical academy.',
+    flag: 'visited_castle',
+  },
+  forbidden_forest: {
+    id: 'ch6_opening',
+    title: 'Chapter VI: The Whispering Woods',
+    subtitle: 'Ancient pines guard forgotten runes and wild creatures beneath silver fog.',
+    flag: 'visited_forest',
+  },
+  underground_chambers: {
+    id: 'ch7_opening',
+    title: 'Chapter VII: The Sunken Chambers',
+    subtitle: 'Seven arcane trials shield the Philosopher\'s Legacy deep beneath the castle.',
+    flag: 'visited_chambers',
+  },
+};
 
 interface GameStoreState {
   screen: GameScreen;
@@ -312,13 +149,18 @@ interface GameStoreState {
   unlockedSpells: SpellId[];
   selectedSpell: SpellId;
   spellCooldowns: Record<SpellId, number>;
+  aegisActiveUntil: number;
+  isFlying: boolean;
   inventory: InventoryItem[];
   quests: QuestDefinition[];
+  creatures: CreatureEntry[];
+  brewedPotions: string[];
   storyFlags: Record<string, boolean>;
   npcAffinity: Record<string, number>;
   discoveredEvents: string[];
   activatedCrystals: string[];
   collectedIds: string[];
+  endingUnlocked: EndingId | null;
   playerHealth: number;
   playerMana: number;
   spawnPosition: [number, number, number];
@@ -330,8 +172,6 @@ interface GameStoreState {
   hasSaveFile: boolean;
   isTransitioningZone: boolean;
   lastSavedAt: number | null;
-
-  // Mutable ref-friendly telemetry snapshot updated at low frequency for mini-map
   playerTelemetry: PlayerRuntimeTelemetry;
 
   // Actions
@@ -358,13 +198,25 @@ interface GameStoreState {
   selectSpell: (spellId: SpellId) => void;
   consumeManaAndStartCooldown: (spellId: SpellId) => boolean;
   regenMana: (delta: number) => void;
+  damagePlayer: (amount: number) => void;
+  healPlayer: (amount: number) => void;
+  setFlying: (flying: boolean) => void;
+
   addItem: (itemId: string, quantity?: number) => void;
+  removeItem: (itemId: string, quantity?: number) => void;
   useItem: (itemId: string) => void;
   collectWorldObject: (worldObjId: string, itemId: string, quantity?: number) => void;
+  brewPotion: (recipeId: string) => boolean;
+  discoverCreature: (creatureId: string) => void;
+  befriendCreature: (creatureId: string) => void;
+
   activateCrystal: (crystalId: string) => void;
   setStoryFlag: (flag: string, value?: boolean) => void;
+  setChapter: (chapter: number) => void;
   completeQuestObjective: (questId: string, objectiveId: string) => void;
+  incrementQuestObjective: (questId: string, objectiveId: string, amount?: number) => void;
   completeDemo: () => void;
+  finishGame: (ending: EndingId) => void;
   pushToast: (title: string, subtitle?: string, kind?: ToastMessage['kind']) => void;
   dismissToast: (id: string) => void;
   setPlayerTelemetry: (telemetry: PlayerRuntimeTelemetry) => void;
@@ -381,13 +233,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   unlockedSpells: [],
   selectedSpell: 'lumis',
   spellCooldowns: { lumis: 0, kinetis: 0, reparo: 0, aegis: 0, ventus: 0, accio: 0 },
+  aegisActiveUntil: 0,
+  isFlying: false,
   inventory: [],
   quests: createInitialQuests(),
+  creatures: INITIAL_CREATURES.map((c) => ({ ...c })),
+  brewedPotions: [],
   storyFlags: {},
-  npcAffinity: { aurelia: 0, vespera: 0 },
+  npcAffinity: { aurelia: 0, vespera: 0, caelum: 0, mira: 0, corvus: 0 },
   discoveredEvents: [],
   activatedCrystals: [],
   collectedIds: [],
+  endingUnlocked: null,
   playerHealth: 100,
   playerMana: 100,
   spawnPosition: [0, 1.2, 6],
@@ -401,7 +258,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   lastSavedAt: null,
   playerTelemetry: { x: 0, y: 0, z: 6, yaw: 0, state: 'idle' },
 
-  setScreen: (screen) => set({ screen, activePanel: 'none' }),
+  setScreen: (screen) => set({ screen, activePanel: 'none', isFlying: false }),
 
   setActivePanel: (panel) => set({ activePanel: panel }),
 
@@ -438,13 +295,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       unlockedSpells: [],
       selectedSpell: 'lumis',
       spellCooldowns: { lumis: 0, kinetis: 0, reparo: 0, aegis: 0, ventus: 0, accio: 0 },
+      aegisActiveUntil: 0,
+      isFlying: false,
       inventory: [],
       quests: freshQuests,
+      creatures: INITIAL_CREATURES.map((c) => ({ ...c })),
+      brewedPotions: [],
       storyFlags: {},
-      npcAffinity: { aurelia: 0, vespera: 0 },
+      npcAffinity: { aurelia: 0, vespera: 0, caelum: 0, mira: 0, corvus: 0 },
       discoveredEvents: [],
       activatedCrystals: [],
       collectedIds: [],
+      endingUnlocked: null,
       playerHealth: 100,
       playerMana: 100,
       spawnPosition: [0, 1.2, 6],
@@ -468,6 +330,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   continueSavedGame: () => {
     const saved = readSavedGame();
     if (!saved) return false;
+    // Merge saved quests with any newly added chapters cleanly
+    const baseQuests = createInitialQuests();
+    const mergedQuests = baseQuests.map((bq) => saved.quests.find((sq) => sq.id === bq.id) ?? bq);
+
     set({
       screen: 'playing',
       activePanel: 'none',
@@ -479,15 +345,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       unlockedSpells: saved.unlockedSpells,
       selectedSpell: saved.selectedSpell,
       inventory: saved.inventory,
-      quests: saved.quests,
+      quests: mergedQuests,
+      creatures: saved.creatures ?? INITIAL_CREATURES.map((c) => ({ ...c })),
+      brewedPotions: saved.brewedPotions ?? [],
       storyFlags: saved.storyFlags,
       npcAffinity: saved.npcAffinity,
       discoveredEvents: saved.discoveredEvents,
       activatedCrystals: saved.activatedCrystals,
       collectedIds: saved.collectedIds,
+      endingUnlocked: saved.endingUnlocked ?? null,
       playerHealth: saved.playerHealth,
       playerMana: saved.playerMana,
       spawnPosition: saved.playerPosition,
+      isFlying: false,
       interactionPrompt: null,
       activeDialogue: null,
       cinematic: null,
@@ -501,7 +371,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const s = get();
     const pos = currentPos ?? [s.playerTelemetry.x, Math.max(1, s.playerTelemetry.y), s.playerTelemetry.z];
     const data: GameSaveData = {
-      version: 1,
+      version: 2,
       timestamp: Date.now(),
       currentChapter: s.currentChapter,
       currentZone: s.currentZone,
@@ -512,11 +382,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       selectedSpell: s.selectedSpell,
       inventory: s.inventory,
       quests: s.quests,
+      creatures: s.creatures,
+      brewedPotions: s.brewedPotions,
       storyFlags: s.storyFlags,
       npcAffinity: s.npcAffinity,
       discoveredEvents: s.discoveredEvents,
       activatedCrystals: s.activatedCrystals,
       collectedIds: s.collectedIds,
+      endingUnlocked: s.endingUnlocked,
       playerHealth: s.playerHealth,
       playerMana: s.playerMana,
       playerPosition: pos,
@@ -529,35 +402,39 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         s.pushToast('Progress Saved', 'Checkpoint recorded to local archive.', 'info');
       }
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   },
 
   transitionToZone: (zone, spawnPos) => {
     const prev = get().currentZone;
-    set({ isTransitioningZone: true, activePanel: 'none', interactionPrompt: null });
+    set({ isTransitioningZone: true, activePanel: 'none', interactionPrompt: null, isFlying: false });
     setTimeout(() => {
+      const targetChapter = ZONE_CHAPTER_MAP[zone];
+      const cinMeta = ZONE_CINEMATICS[zone];
+      const sNow = get();
+      const shouldPlayCin = cinMeta && !sNow.storyFlags[cinMeta.flag];
+
       set((s) => ({
         currentZone: zone,
-        currentChapter: zone === 'magical_market' ? Math.max(s.currentChapter, 2) : s.currentChapter,
+        currentChapter: Math.max(s.currentChapter, targetChapter),
         unlockedZones: s.unlockedZones.includes(zone) ? s.unlockedZones : [...s.unlockedZones, zone],
         spawnPosition: spawnPos,
         isTransitioningZone: false,
-        cinematic:
-          zone === 'magical_market' && !s.storyFlags.visited_market
-            ? {
-                active: true,
-                id: 'ch2_opening',
-                title: 'Chapter II: Lanternwick Market',
-                subtitle: 'Cobblestones hum beneath floating brass lamps. Seek Vespera\'s Fine Wands ahead.',
-                cameraPos: [0, 7, 20],
-                cameraLookAt: [0, 2.5, 0],
-                duration: 4.5,
-              }
-            : null,
+        cinematic: shouldPlayCin
+          ? {
+              active: true,
+              id: cinMeta!.id,
+              title: cinMeta!.title,
+              subtitle: cinMeta!.subtitle,
+              cameraPos: [spawnPos[0] + 6, spawnPos[1] + 5, spawnPos[2] + 9],
+              cameraLookAt: [spawnPos[0], spawnPos[1] + 1, spawnPos[2] - 8],
+              duration: 4.2,
+            }
+          : null,
       }));
-      if (zone === 'magical_market') {
-        get().setStoryFlag('visited_market', true);
+      if (cinMeta) {
+        get().setStoryFlag(cinMeta.flag, true);
       }
       eventBus.emit('zone:change', { from: prev, to: zone });
       get().saveGame(false, spawnPos);
@@ -606,6 +483,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           if (eff.giveItemId) {
             get().addItem(eff.giveItemId, 1);
           }
+          if (eff.unlockSpell) {
+            get().unlockSpell(eff.unlockSpell);
+          }
+          if (eff.completeObjective) {
+            get().completeQuestObjective(eff.completeObjective.questId, eff.completeObjective.objectiveId);
+          }
         }
       }
     }
@@ -634,6 +517,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
     } else if (nextNode.onEnterAction === 'open_wand_shop') {
       set({ activeDialogue: null, activePanel: 'wand_shop' });
+    } else if (nextNode.onEnterAction === 'open_potion_lab') {
+      set({ activeDialogue: null, activePanel: 'potion_lab' });
+    } else if (nextNode.onEnterAction === 'open_chess_chamber') {
+      set({ activeDialogue: null, activePanel: 'chamber_chess' });
+    } else if (nextNode.onEnterAction === 'ending_guardian') {
+      get().finishGame('ending_guardian');
+    } else if (nextNode.onEnterAction === 'ending_seeker') {
+      get().finishGame('ending_seeker');
+    } else if (nextNode.onEnterAction === 'ending_destroyer') {
+      get().finishGame('ending_destroyer');
     }
   },
 
@@ -697,12 +590,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   unlockSpell: (spellId) => {
+    const already = get().unlockedSpells.includes(spellId);
     set((s) => ({
-      unlockedSpells: s.unlockedSpells.includes(spellId) ? s.unlockedSpells : [...s.unlockedSpells, spellId],
+      unlockedSpells: already ? s.unlockedSpells : [...s.unlockedSpells, spellId],
       selectedSpell: s.unlockedSpells.length === 0 ? spellId : s.selectedSpell,
     }));
-    const def = SPELL_CATALOG[spellId];
-    get().pushToast(`Spell Learned: ${def.name}`, def.description, 'spell');
+    if (!already) {
+      const def = SPELL_CATALOG[spellId];
+      get().pushToast(`Spell Learned: ${def.name}`, def.description, 'spell');
+    }
   },
 
   selectSpell: (spellId) => {
@@ -717,21 +613,43 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const now = performance.now() / 1000;
     if ((s.spellCooldowns[spellId] ?? 0) > now) return false;
     if (s.playerMana < def.manaCost) {
-      s.pushToast('Low Arcane Energy', 'Wait a moment for your focus to replenish.', 'info');
+      s.pushToast('Low Arcane Energy', 'Wait a moment or drink a Lumina Draught.', 'info');
       return false;
     }
-    set({
+    const patch: Partial<GameStoreState> = {
       playerMana: Math.max(0, s.playerMana - def.manaCost),
       spellCooldowns: { ...s.spellCooldowns, [spellId]: now + def.cooldown },
-    });
+    };
+    if (spellId === 'aegis') {
+      patch.aegisActiveUntil = now + 6.5;
+    }
+    set(patch);
     return true;
   },
 
   regenMana: (delta) => {
     const s = get();
     if (s.playerMana >= 100) return;
-    set({ playerMana: Math.min(100, s.playerMana + delta * 10) });
+    set({ playerMana: Math.min(100, s.playerMana + delta * 12) });
   },
+
+  damagePlayer: (amount) => {
+    const s = get();
+    const now = performance.now() / 1000;
+    if (s.aegisActiveUntil > now) {
+      s.pushToast('Aegis Shielded!', 'Your protective ward deflected the hazard.', 'spell');
+      return;
+    }
+    const nextHp = Math.max(15, s.playerHealth - amount);
+    set({ playerHealth: nextHp });
+    s.pushToast('Hazard Damage!', 'Cast Aegis (4 + F) to shield yourself against thorns.', 'info');
+  },
+
+  healPlayer: (amount) => {
+    set((s) => ({ playerHealth: Math.min(100, s.playerHealth + amount) }));
+  },
+
+  setFlying: (flying) => set({ isFlying: flying }),
 
   addItem: (itemId, quantity = 1) => {
     const template = ITEM_CATALOG[itemId];
@@ -751,6 +669,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     get().pushToast(`Acquired ${template.name}`, quantity > 1 ? `x${quantity}` : undefined, 'item');
   },
 
+  removeItem: (itemId, quantity = 1) => {
+    set((s) => ({
+      inventory: s.inventory
+        .map((i) => (i.id === itemId ? { ...i, quantity: i.quantity - quantity } : i))
+        .filter((i) => i.quantity > 0),
+    }));
+  },
+
   useItem: (itemId) => {
     const s = get();
     const item = s.inventory.find((i) => i.id === itemId);
@@ -759,8 +685,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       s.equipWand(item.id);
       return;
     }
-    if (itemId === 'brass_astrolabe_charm') {
-      s.pushToast('Astrolabe Glows', 'Its needles point straight toward the Sealed Archive Gate.', 'info');
+    if (itemId === 'potion_lumina') {
+      set({ playerMana: 100 });
+      s.removeItem('potion_lumina', 1);
+      s.pushToast('Lumina Draught', 'Arcane Energy fully restored!', 'spell');
+    } else if (itemId === 'potion_verdant') {
+      s.healPlayer(50);
+      s.removeItem('potion_verdant', 1);
+      s.pushToast('Verdant Elixir', 'Vitality restored (+50 Health).', 'spell');
+    } else if (itemId === 'brass_astrolabe_charm') {
+      s.pushToast('Astrolabe Glows', 'Its brass needles point steadily toward the next arcane seal.', 'info');
     }
   },
 
@@ -771,18 +705,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     s.addItem(itemId, quantity);
 
     if (itemId === 'starlight_shard') {
-      set((st) => {
-        const quests = st.quests.map((q) => {
-          if (q.id !== 'q_side_shards') return q;
-          const objectives = q.objectives.map((o) => {
-            const nextCount = Math.min(o.targetCount ?? 5, (o.currentCount ?? 0) + quantity);
-            return { ...o, currentCount: nextCount, completed: nextCount >= (o.targetCount ?? 5) };
-          });
-          const allDone = objectives.every((o) => o.completed);
-          return { ...q, objectives, status: allDone ? ('completed' as const) : q.status };
-        });
-        return { quests };
-      });
+      s.incrementQuestObjective('q_side_shards', 'obj_collect_shards', quantity);
     }
 
     if (itemId === 'primer_luminous_arts') {
@@ -790,7 +713,66 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       s.unlockSpell('kinetis');
       s.completeQuestObjective('q_ch2_supplies', 'obj_collect_spellbook');
     }
+
+    if (itemId === 'manual_restoration') {
+      s.unlockSpell('reparo');
+      s.incrementQuestObjective('q_ch3_express', 'obj_find_train_items', 1);
+    }
+
+    if (itemId === 'conductors_key') {
+      s.incrementQuestObjective('q_ch3_express', 'obj_find_train_items', 1);
+    }
+
     s.saveGame(false);
+  },
+
+  brewPotion: (recipeId) => {
+    const s = get();
+    const recipe = POTION_RECIPES.find((r) => r.id === recipeId);
+    if (!recipe) return false;
+    // Check ingredients
+    for (const ingId of recipe.ingredients) {
+      const invItem = s.inventory.find((i) => i.id === ingId);
+      if (!invItem || invItem.quantity < 1) {
+        s.pushToast('Missing Ingredient', `You need ${ITEM_CATALOG[ingId]?.name ?? ingId}.`, 'info');
+        return false;
+      }
+    }
+    // Consume ingredients & grant brewed potion
+    recipe.ingredients.forEach((ingId) => get().removeItem(ingId, 1));
+    get().addItem(recipe.rewardItemId, 1);
+    set((st) => ({
+      brewedPotions: st.brewedPotions.includes(recipeId) ? st.brewedPotions : [...st.brewedPotions, recipeId],
+    }));
+    if (recipeId === 'recipe_lumina') {
+      get().completeQuestObjective('q_ch5_lessons', 'obj_class_potions');
+    }
+    get().saveGame(false);
+    return true;
+  },
+
+  discoverCreature: (creatureId) => {
+    set((s) => ({
+      creatures: s.creatures.map((c) => (c.id === creatureId ? { ...c, discovered: true } : c)),
+    }));
+  },
+
+  befriendCreature: (creatureId) => {
+    const target = get().creatures.find((c) => c.id === creatureId);
+    if (!target || target.befriended) return;
+    set((s) => ({
+      creatures: s.creatures.map((c) =>
+        c.id === creatureId ? { ...c, discovered: true, befriended: true } : c
+      ),
+    }));
+    get().pushToast('Creature Befriended!', `${target.name} now trusts you.`, 'quest');
+    const updated = get().creatures;
+    const moth = updated.find((c) => c.id === 'lumina_moth')?.befriended;
+    const sprite = updated.find((c) => c.id === 'pebble_sprite')?.befriended;
+    if (moth && sprite) {
+      get().completeQuestObjective('q_ch5_lessons', 'obj_class_creatures');
+    }
+    get().saveGame(false);
   },
 
   activateCrystal: (crystalId) => {
@@ -814,7 +796,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     if (next.length >= 3) {
       s.setStoryFlag('archive_gate_open', true);
-      s.pushToast('Archive Gate Unsealed!', 'All three Resonance Crystals sing in harmony. Enter the Gate!', 'quest');
+      s.pushToast('Archive Gate Unsealed!', 'All three Resonance Crystals sing in harmony. Step into the Gate!', 'quest');
     } else {
       s.pushToast('Crystal Resonates!', `${next.length} of 3 Arcane Crystals aligned.`, 'spell');
     }
@@ -825,6 +807,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set((s) => ({
       storyFlags: { ...s.storyFlags, [flag]: value },
     })),
+
+  setChapter: (chapter) =>
+    set((s) => ({ currentChapter: Math.max(s.currentChapter, chapter) })),
+
+  incrementQuestObjective: (questId, objectiveId, amount = 1) => {
+    let completedNow = false;
+    set((s) => {
+      const quests = s.quests.map((q) => {
+        if (q.id !== questId) return q;
+        const objectives = q.objectives.map((o) => {
+          if (o.id !== objectiveId) return o;
+          const target = o.targetCount ?? 1;
+          const nextCount = Math.min(target, (o.currentCount ?? 0) + amount);
+          const done = nextCount >= target;
+          if (done && !o.completed) completedNow = true;
+          return { ...o, currentCount: nextCount, completed: done };
+        });
+        const allDone = objectives.every((o) => o.completed);
+        return { ...q, objectives, status: allDone ? ('completed' as const) : q.status };
+      });
+      return { quests };
+    });
+    if (completedNow) {
+      get().completeQuestObjective(questId, objectiveId);
+    }
+  },
 
   completeQuestObjective: (questId, objectiveId) => {
     let justCompletedQuestTitle: string | null = null;
@@ -843,15 +851,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         };
       });
 
-      // Chain unlock next story quests cleanly
+      const chainMap: Record<string, string> = {
+        q_ch1_awakening: 'q_ch1_envoy',
+        q_ch1_envoy: 'q_ch2_supplies',
+        q_ch2_supplies: 'q_ch2_trial',
+        q_ch2_trial: 'q_ch3_express',
+        q_ch3_express: 'q_ch4_castle',
+        q_ch4_castle: 'q_ch5_lessons',
+        q_ch5_lessons: 'q_ch6_forest',
+        q_ch6_forest: 'q_ch7_chambers',
+        q_ch7_chambers: 'q_ch8_stone',
+      };
+
+      const nextToUnlock = justCompletedQuestTitle ? chainMap[questId] : undefined;
       const updated = quests.map((q) => {
-        if (questId === 'q_ch1_awakening' && justCompletedQuestTitle && q.id === 'q_ch1_envoy' && q.status === 'locked') {
-          return { ...q, status: 'active' as const };
-        }
-        if (questId === 'q_ch1_envoy' && justCompletedQuestTitle && q.id === 'q_ch2_supplies' && q.status === 'locked') {
-          return { ...q, status: 'active' as const };
-        }
-        if (questId === 'q_ch2_supplies' && justCompletedQuestTitle && q.id === 'q_ch2_trial' && q.status === 'locked') {
+        if (nextToUnlock && q.id === nextToUnlock && q.status === 'locked') {
           return { ...q, status: 'active' as const };
         }
         return q;
@@ -874,6 +888,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           duration: 4.0,
         });
       }
+      if (questId === 'q_ch4_castle') {
+        set((s) => ({ currentChapter: Math.max(s.currentChapter, 5) }));
+      }
+      if (questId === 'q_ch5_lessons') {
+        get().unlockSpell('ventus');
+        get().pushToast('Whispering Woods Unlocked', 'Head through the Forest Gate in the East Courtyard!', 'quest');
+      }
+      if (questId === 'q_ch7_chambers') {
+        set((s) => ({ currentChapter: Math.max(s.currentChapter, 8) }));
+      }
     } else {
       eventBus.emit('quest:updated', { questId, stepId: objectiveId });
     }
@@ -883,8 +907,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const s = get();
     s.completeQuestObjective('q_ch2_trial', 'obj_pass_gate');
     s.setStoryFlag('demo_completed', true);
+    s.transitionToZone('enchanted_train', [0, 1.5, 16]);
+  },
+
+  finishGame: (ending) => {
+    const s = get();
+    s.completeQuestObjective('q_ch8_stone', 'obj_final_choice');
+    s.addItem('philosophers_stone', 1);
+    set({ endingUnlocked: ending, screen: 'game_complete', activePanel: 'none', activeDialogue: null });
     s.saveGame(false);
-    set({ screen: 'demo_complete', activePanel: 'none' });
   },
 
   pushToast: (title, subtitle, kind = 'info') => {

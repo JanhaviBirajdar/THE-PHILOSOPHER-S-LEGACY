@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
   try {
     const body = (await req.json()) as CoopActionPayload;
     const valid =
-      Boolean(body.roomCode && body.roomCode.startsWith('AST-')) &&
+      Boolean(body.roomCode && /^[A-Z0-9]{6}$/.test(body.roomCode)) &&
       Boolean(body.puzzleId) &&
       Boolean(body.actorId) &&
       ALLOWED_STATES.has(body.state);

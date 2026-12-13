@@ -15,6 +15,10 @@ const _moveDir = new THREE.Vector3();
 const _targetCamPos = new THREE.Vector3();
 const _camLookTarget = new THREE.Vector3();
 const _rayDir = new THREE.Vector3();
+const _camForward = new THREE.Vector3();
+const _aimTarget = new THREE.Vector3();
+const _spellOrigin = new THREE.Vector3();
+const _spellDir = new THREE.Vector3();
 
 export const ThirdPersonPlayer: React.FC = () => {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
@@ -27,6 +31,8 @@ export const ThirdPersonPlayer: React.FC = () => {
   const spawnPosition = useGameStore((s) => s.spawnPosition);
   const currentZone = useGameStore((s) => s.currentZone);
   const settings = useGameStore((s) => s.settings);
+  const isFlying = useGameStore((s) => s.isFlying);
+  const aegisActiveUntil = useGameStore((s) => s.aegisActiveUntil);
 
   const camDistRef = useRef(settings.cameraDistance);
   const yawRef = useRef(0);
@@ -35,6 +41,7 @@ export const ThirdPersonPlayer: React.FC = () => {
   const telemetryTimerRef = useRef(0);
   const lumisAuraRef = useRef<THREE.PointLight>(null);
   const lumisTimerRef = useRef(0);
+  const aegisSphereRef = useRef<THREE.Mesh>(null);
 
   // Sync spawn position when zone changes
   useEffect(() => {
@@ -77,13 +84,20 @@ export const ThirdPersonPlayer: React.FC = () => {
     // Regenerate arcane energy passively
     store.regenMana(dt);
 
-    // Decay Lumis spell light aura
+    // Decay Lumis spell light aura & animate Aegis Shield
     if (lumisAuraRef.current) {
       if (lumisTimerRef.current > 0) {
         lumisTimerRef.current = Math.max(0, lumisTimerRef.current - dt);
         lumisAuraRef.current.intensity = THREE.MathUtils.lerp(0, 7.5, Math.min(1, lumisTimerRef.current));
       } else {
         lumisAuraRef.current.intensity = 0;
+      }
+    }
+    if (aegisSphereRef.current) {
+      const shieldActive = store.aegisActiveUntil > performance.now() / 1000;
+      aegisSphereRef.current.visible = shieldActive;
+      if (shieldActive) {
+        aegisSphereRef.current.rotation.y += dt * 1.4;
       }
     }
 
@@ -101,12 +115,17 @@ export const ThirdPersonPlayer: React.FC = () => {
 
     const pos = body.translation();
     const vel = body.linvel();
+    if (pos.y < -8) {
+      body.setTranslation({ x: spawnPosition[0], y: spawnPosition[1], z: spawnPosition[2] }, true);
+      body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      return;
+    }
     worldRegistry.playerPos.set(pos.x, pos.y, pos.z);
 
-    // Ground detection via Rapier downward raycast
-    const ray = new rapier.Ray({ x: pos.x, y: pos.y + 0.35, z: pos.z }, { x: 0, y: -1, z: 0 });
-    const groundHit = world.castRay(ray, 0.55, true, undefined, undefined, undefined, body);
-    const isGrounded = Boolean(groundHit) || Math.abs(vel.y) < 0.04;
+    // Ground detection via Rapier downward raycast (avoids double-jump at apex)
+    const ray = new rapier.Ray({ x: pos.x, y: pos.y + 0.18, z: pos.z }, { x: 0, y: -1, z: 0 });
+    const groundHit = world.castRay(ray, 0.34, true, undefined, undefined, undefined, body);
+    const isGrounded = Boolean(groundHit) || (pos.y <= 0.06 && Math.abs(vel.y) < 0.05);
 
     if (isBlockedByUI) {
       inputManager.resetMovement();
@@ -129,32 +148,57 @@ export const ThirdPersonPlayer: React.FC = () => {
       _moveDir.addScaledVector(_right, moveRight);
 
       const moveLen = _moveDir.length();
-      if (moveLen > 0.05) {
+      if (store.isFlying) {
+        // 3D Broomstick Flight Controls
         _moveDir.normalize();
-        const isSprinting = inp.sprint && !inp.crouch;
-        const speed = inp.crouch ? 2.8 : isSprinting ? 7.8 : 4.7;
-        body.setLinvel({ x: _moveDir.x * speed, y: vel.y, z: _moveDir.z * speed }, true);
-
-        const targetYaw = Math.atan2(_moveDir.x, _moveDir.z);
-        // Shortest angular interpolation
-        let diff = targetYaw - playerFacingRef.current;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        playerFacingRef.current += diff * Math.min(1, 14 * dt);
-
-        if (isGrounded) {
-          audioEngine.playFootstep(isSprinting);
+        const flySpeed = inp.sprint ? 12.5 : 8.5;
+        const vy = inp.forward && pitchRef.current < -0.1 ? 3.5 : inp.jumpQueued ? 4.5 : inp.crouch ? -4.2 : 0.35;
+        inp.jumpQueued = false;
+        body.setGravityScale(0, true);
+        body.setLinvel(
+          {
+            x: moveLen > 0.05 ? _moveDir.x * flySpeed : vel.x * 0.86,
+            y: vy,
+            z: moveLen > 0.05 ? _moveDir.z * flySpeed : vel.z * 0.86,
+          },
+          true
+        );
+        if (moveLen > 0.05) {
+          const targetYaw = Math.atan2(_moveDir.x, _moveDir.z);
+          let diff = targetYaw - playerFacingRef.current;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerFacingRef.current += diff * Math.min(1, 10 * dt);
         }
       } else {
-        body.setLinvel({ x: vel.x * 0.72, y: vel.y, z: vel.z * 0.72 }, true);
-      }
+        body.setGravityScale(1, true);
+        if (moveLen > 0.05) {
+          _moveDir.normalize();
+          const isSprinting = inp.sprint && !inp.crouch;
+          const speed = inp.crouch ? 2.8 : isSprinting ? 7.8 : 4.7;
+          body.setLinvel({ x: _moveDir.x * speed, y: vel.y, z: _moveDir.z * speed }, true);
 
-      // Jump
-      if (inp.jumpQueued) {
-        inp.jumpQueued = false;
-        if (isGrounded) {
-          body.setLinvel({ x: body.linvel().x, y: 8.6, z: body.linvel().z }, true);
-          audioEngine.playJump();
+          const targetYaw = Math.atan2(_moveDir.x, _moveDir.z);
+          // Shortest angular interpolation
+          let diff = targetYaw - playerFacingRef.current;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          playerFacingRef.current += diff * Math.min(1, 14 * dt);
+
+          if (isGrounded) {
+            audioEngine.playFootstep(isSprinting);
+          }
+        } else {
+          body.setLinvel({ x: vel.x * 0.72, y: vel.y, z: vel.z * 0.72 }, true);
+        }
+
+        // Jump
+        if (inp.jumpQueued) {
+          inp.jumpQueued = false;
+          if (isGrounded) {
+            body.setLinvel({ x: body.linvel().x, y: 8.6, z: body.linvel().z }, true);
+            audioEngine.playJump();
+          }
         }
       }
 
@@ -209,16 +253,18 @@ export const ThirdPersonPlayer: React.FC = () => {
           const wandDef = WAND_CATALOG.find((w) => w.id === store.equippedWandId);
           const castColor = spellId === 'lumis' ? spellDef.color : wandDef?.trailColor ?? spellDef.color;
 
-          // Aim forward from camera look direction
-          const aimDir = new THREE.Vector3(0, 0, -1)
-            .applyEuler(new THREE.Euler(-pitchRef.current * 0.65, yawRef.current, 0, 'YXZ'))
-            .normalize();
+          // Aim directly toward the center screen reticle ray
+          camera.getWorldDirection(_camForward);
+          _aimTarget.copy(camera.position).addScaledVector(_camForward, 32);
 
-          const origin: [number, number, number] = [
-            pos.x + aimDir.x * 0.6,
-            pos.y + 1.25,
-            pos.z + aimDir.z * 0.6,
-          ];
+          _spellOrigin.set(
+            pos.x + _camForward.x * 0.65,
+            pos.y + 1.28,
+            pos.z + _camForward.z * 0.65
+          );
+          _spellDir.subVectors(_aimTarget, _spellOrigin).normalize();
+
+          const origin: [number, number, number] = [_spellOrigin.x, _spellOrigin.y, _spellOrigin.z];
 
           if (spellId === 'lumis') {
             lumisTimerRef.current = 6.0;
@@ -229,7 +275,7 @@ export const ThirdPersonPlayer: React.FC = () => {
             id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             spellId,
             origin,
-            direction: [aimDir.x, aimDir.y, aimDir.z],
+            direction: [_spellDir.x, _spellDir.y, _spellDir.z],
             color: castColor,
             secondaryColor: spellDef.secondaryColor,
           });
@@ -237,7 +283,7 @@ export const ThirdPersonPlayer: React.FC = () => {
           eventBus.emit('spell:cast', {
             spellId,
             origin,
-            direction: [aimDir.x, aimDir.y, aimDir.z],
+            direction: [_spellDir.x, _spellDir.y, _spellDir.z],
           });
         }
       }
@@ -321,6 +367,30 @@ export const ThirdPersonPlayer: React.FC = () => {
       <CapsuleCollider args={[0.42, 0.34]} position={[0, 0.78, 0]} />
       <group ref={visualRef}>
         <WizardCharacterModel customization={customization} equippedWandId={equippedWandId} />
+        {isFlying && (
+          <group position={[0, 0.45, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.04, 0.04, 1.9, 8]} />
+              <meshStandardMaterial color="#5c3a21" roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0, -0.95]} rotation={[-Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[0.18, 0.55, 8]} />
+              <meshStandardMaterial color="#b48a28" roughness={0.85} />
+            </mesh>
+            <pointLight position={[0, 0, -1.1]} color="#fbbf24" intensity={2.5} distance={6} />
+          </group>
+        )}
+        <mesh ref={aegisSphereRef} position={[0, 0.9, 0]} visible={aegisActiveUntil > 0}>
+          <icosahedronGeometry args={[1.15, 1]} />
+          <meshStandardMaterial
+            color="#c084fc"
+            emissive="#a855f7"
+            emissiveIntensity={1.2}
+            transparent
+            opacity={0.28}
+            wireframe
+          />
+        </mesh>
         <pointLight ref={lumisAuraRef} position={[0, 1.8, 0.4]} color="#fde047" intensity={0} distance={16} decay={1.6} />
       </group>
     </RigidBody>

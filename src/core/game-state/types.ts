@@ -2,7 +2,8 @@ export type GameScreen =
   | 'main_menu'
   | 'character_creation'
   | 'playing'
-  | 'demo_complete';
+  | 'demo_complete'
+  | 'game_complete';
 
 export type ZoneId =
   | 'mysterious_home'
@@ -32,6 +33,7 @@ export type ItemCategory =
   | 'wands'
   | 'spellbooks'
   | 'ingredients'
+  | 'potions'
   | 'magical_objects'
   | 'collectibles'
   | 'quest_items';
@@ -76,6 +78,28 @@ export interface WandDefinition {
   description: string;
 }
 
+export interface PotionRecipe {
+  id: string;
+  name: string;
+  difficulty: 'Apprentice' | 'Adept' | 'Master';
+  description: string;
+  ingredients: string[]; // ordered ingredient item IDs
+  targetHeat: 'low' | 'medium' | 'high';
+  stirCount: number;
+  color: string;
+  rewardItemId: string;
+}
+
+export interface CreatureEntry {
+  id: string;
+  name: string;
+  species: string;
+  habitat: string;
+  description: string;
+  discovered: boolean;
+  befriended: boolean;
+}
+
 export interface QuestObjective {
   id: string;
   description: string;
@@ -89,6 +113,7 @@ export interface QuestDefinition {
   chapter: number;
   title: string;
   description: string;
+  hint?: string;
   isSideQuest?: boolean;
   status: 'locked' | 'active' | 'completed';
   objectives: QuestObjective[];
@@ -103,6 +128,8 @@ export interface DialogueChoice {
     affinityDelta?: number;
     storyFlag?: string;
     giveItemId?: string;
+    unlockSpell?: SpellId;
+    completeObjective?: { questId: string; objectiveId: string };
   };
 }
 
@@ -151,6 +178,8 @@ export interface PlayerRuntimeTelemetry {
   state: string;
 }
 
+export type EndingId = 'ending_guardian' | 'ending_seeker' | 'ending_destroyer';
+
 export interface GameSaveData {
   version: number;
   timestamp: number;
@@ -163,11 +192,14 @@ export interface GameSaveData {
   selectedSpell: SpellId;
   inventory: InventoryItem[];
   quests: QuestDefinition[];
+  creatures: CreatureEntry[];
+  brewedPotions: string[];
   storyFlags: Record<string, boolean>;
   npcAffinity: Record<string, number>;
   discoveredEvents: string[];
   activatedCrystals: string[];
   collectedIds: string[];
+  endingUnlocked: EndingId | null;
   playerHealth: number;
   playerMana: number;
   playerPosition: [number, number, number];

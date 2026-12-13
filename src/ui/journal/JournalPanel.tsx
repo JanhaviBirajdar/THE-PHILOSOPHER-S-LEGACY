@@ -5,6 +5,7 @@ import { useGameStore } from '../../core/game-state/useGameStore';
 
 export const JournalPanel: React.FC = () => {
   const quests = useGameStore((s) => s.quests);
+  const creatures = useGameStore((s) => s.creatures);
   const npcAffinity = useGameStore((s) => s.npcAffinity);
   const setActivePanel = useGameStore((s) => s.setActivePanel);
 
@@ -61,6 +62,9 @@ export const JournalPanel: React.FC = () => {
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-slate-300">{q.description}</p>
+              {q.hint && q.status === 'active' && (
+                <p className="mt-1 text-[11px] italic text-sky-300/85">Hint: {q.hint}</p>
+              )}
               <ul className="mt-2.5 space-y-1">
                 {q.objectives.map((o) => (
                   <li key={o.id} className="flex items-center gap-2 text-xs">
@@ -79,13 +83,39 @@ export const JournalPanel: React.FC = () => {
             </div>
           ))}
 
+          {/* Creatures Compendium */}
+          <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">Magical Creatures Field Guide</h4>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {creatures.map((cr) => (
+                <div key={cr.id} className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-amber-100">{cr.discovered ? cr.name : 'Undiscovered Species'}</span>
+                    <span className={`text-[10px] ${cr.befriended ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      {cr.befriended ? 'Befriended' : cr.discovered ? 'Observed' : '???'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {cr.discovered ? cr.description : `Explore ${cr.habitat} to encounter this creature.`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Relationships summary */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-sky-300">Character Bonds</h4>
             <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-300">
-              <span>Envoy Aurelia Vance: Affinity +{npcAffinity.aurelia ?? 0}</span>
+              <span>Envoy Aurelia: +{npcAffinity.aurelia ?? 0}</span>
               <span>•</span>
-              <span>Master Alden Vespera: Affinity +{npcAffinity.vespera ?? 0}</span>
+              <span>Master Vespera: +{npcAffinity.vespera ?? 0}</span>
+              <span>•</span>
+              <span>Caelum Voss: +{npcAffinity.caelum ?? 0}</span>
+              <span>•</span>
+              <span>Mira Linwood: +{npcAffinity.mira ?? 0}</span>
+              <span>•</span>
+              <span>Headmistress Corvus: +{npcAffinity.corvus ?? 0}</span>
             </div>
           </div>
         </div>

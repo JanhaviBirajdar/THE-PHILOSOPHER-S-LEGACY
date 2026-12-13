@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Backpack, BookOpen, Compass, Leaf, ScrollText, Sparkles, Wand2, X } from 'lucide-react';
+import { Backpack, BookOpen, Compass, FlaskConical, Key, Leaf, ScrollText, Sparkles, Wand2, X } from 'lucide-react';
 import { InventoryItem, ItemCategory } from '../../core/game-state/types';
 import { useGameStore } from '../../core/game-state/useGameStore';
 
@@ -8,6 +8,7 @@ const CATEGORIES: { id: ItemCategory | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'wands', label: 'Wands' },
   { id: 'spellbooks', label: 'Spellbooks' },
+  { id: 'potions', label: 'Potions' },
   { id: 'ingredients', label: 'Ingredients' },
   { id: 'magical_objects', label: 'Objects' },
   { id: 'collectibles', label: 'Collectibles' },
@@ -24,6 +25,10 @@ function ItemIcon({ icon }: { icon: string }) {
       return <ScrollText className="h-5 w-5 text-amber-200" />;
     case 'leaf':
       return <Leaf className="h-5 w-5 text-emerald-300" />;
+    case 'flask':
+      return <FlaskConical className="h-5 w-5 text-purple-300" />;
+    case 'key':
+      return <Key className="h-5 w-5 text-yellow-300" />;
     case 'compass':
       return <Compass className="h-5 w-5 text-amber-400" />;
     default:

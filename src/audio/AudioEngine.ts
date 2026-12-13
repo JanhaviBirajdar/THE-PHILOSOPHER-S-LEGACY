@@ -1,6 +1,6 @@
 import { useGameStore } from '../core/game-state/useGameStore';
 
-type AmbienceMode = 'menu' | 'home' | 'market' | 'silent';
+type AmbienceMode = 'menu' | 'home' | 'market' | 'train' | 'castle' | 'forest' | 'chambers' | 'silent';
 
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -74,6 +74,23 @@ class AudioEngine {
           [293.66, 369.99, 440.0, 587.33],
           [261.63, 329.63, 392.0, 523.25],
           [246.94, 293.66, 369.99, 493.88],
+        ],
+        train: [
+          [220.0, 293.66, 329.63, 440.0],
+          [196.0, 293.66, 392.0, 493.88],
+        ],
+        castle: [
+          [246.94, 293.66, 369.99, 493.88],
+          [220.0, 277.18, 329.63, 440.0],
+          [196.0, 246.94, 329.63, 392.0],
+        ],
+        forest: [
+          [174.61, 220.0, 261.63, 329.63],
+          [164.81, 196.0, 246.94, 329.63],
+        ],
+        chambers: [
+          [146.83, 174.61, 220.0, 261.63],
+          [130.81, 164.81, 196.0, 246.94],
         ],
       };
 

@@ -229,7 +229,7 @@ export const MysteriousHomeEnv: React.FC = () => {
       </mesh>
 
       {/* Ground Plane + Physics */}
-      <RigidBody type="fixed" friction={0.8}>
+      <RigidBody type="fixed" colliders={false} friction={0.8}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[52, 52]} />
           <meshStandardMaterial color="#1b2d24" roughness={0.95} />

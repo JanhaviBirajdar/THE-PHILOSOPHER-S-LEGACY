@@ -184,8 +184,9 @@ export const MultiplayerLobbyModal: React.FC = () => {
                 <input
                   value={roomCode}
                   onChange={(e) => setRoomCode(e.target.value)}
-                  placeholder="Room code (e.g. AST-7K2M)"
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-amber-100 outline-none focus:border-amber-400"
+                  maxLength={6}
+                  placeholder="6-char room code (e.g. 7K2M9P)"
+                  className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-amber-100 uppercase outline-none focus:border-amber-400"
                 />
                 <button
                   onClick={() => handleHostOrJoin(roomCode)}

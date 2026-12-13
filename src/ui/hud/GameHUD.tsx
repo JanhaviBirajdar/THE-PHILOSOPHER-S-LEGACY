@@ -7,9 +7,12 @@ import {
   Circle,
   Compass,
   Map as MapIcon,
+  Maximize2,
   Pause,
+  Shield,
   Sparkles,
   Wand2,
+  Wind,
 } from 'lucide-react';
 import { SPELL_CATALOG, WAND_CATALOG, useGameStore } from '../../core/game-state/useGameStore';
 import { SPELL_ORDER } from '../../core/engine/InputManager';
@@ -119,10 +122,30 @@ export const GameHUD: React.FC = () => {
   const cinematic = useGameStore((s) => s.cinematic);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const isTransitioningZone = useGameStore((s) => s.isTransitioningZone);
+  const isFlying = useGameStore((s) => s.isFlying);
+  const aegisActiveUntil = useGameStore((s) => s.aegisActiveUntil);
 
   const wand = WAND_CATALOG.find((w) => w.id === equippedWandId);
   const activeMainQuest = quests.find((q) => !q.isSideQuest && q.status === 'active');
   const activeSideQuest = quests.find((q) => q.isSideQuest && q.status === 'active');
+  const shieldOn = aegisActiveUntil > performance.now() / 1000;
+
+  const ZONE_LABELS: Record<string, string> = {
+    mysterious_home: 'Bramblewood Cottage',
+    magical_market: 'Lanternwick Market',
+    enchanted_train: 'Enchanted Express',
+    astralwick_castle: 'Astralwick Castle',
+    forbidden_forest: 'Whispering Woods',
+    underground_chambers: 'Sunken Chambers',
+  };
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
 
   if (cinematic?.active) return null;
 
@@ -166,7 +189,7 @@ export const GameHUD: React.FC = () => {
                   {customization.name}
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  Ch. {currentChapter} • {currentZone === 'mysterious_home' ? 'Bramblewood Cottage' : 'Lanternwick Market'}
+                  Ch. {currentChapter} • {ZONE_LABELS[currentZone] ?? currentZone}
                 </div>
               </div>
               <div className="flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/90 px-2 py-0.5 text-[10px] text-amber-200">
@@ -267,6 +290,13 @@ export const GameHUD: React.FC = () => {
               <MapIcon className="h-4 w-4" />
             </button>
             <button
+              title="Toggle Fullscreen"
+              onClick={toggleFullscreen}
+              className="rounded-lg border border-slate-700/80 bg-slate-950/80 p-2 text-slate-200 backdrop-blur hover:border-amber-400/60 hover:text-amber-200"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </button>
+            <button
               title="Pause (ESC)"
               onClick={() => togglePanel('pause')}
               className="rounded-lg border border-slate-700/80 bg-slate-950/80 p-2 text-slate-200 backdrop-blur hover:border-amber-400/60 hover:text-amber-200"
@@ -280,6 +310,24 @@ export const GameHUD: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Flight & Shield Status Badges */}
+      {(isFlying || shieldOn) && (
+        <div className="pointer-events-none fixed bottom-20 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
+          {isFlying && (
+            <div className="flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-950/85 px-3 py-1 text-[11px] font-semibold text-sky-200">
+              <Wind className="h-3.5 w-3.5" />
+              <span>Broom Flight: SPACE Rise • C Descend • WASD Steer</span>
+            </div>
+          )}
+          {shieldOn && (
+            <div className="flex items-center gap-1.5 rounded-full border border-purple-400/50 bg-purple-950/85 px-3 py-1 text-[11px] font-semibold text-purple-200">
+              <Shield className="h-3.5 w-3.5" />
+              <span>Aegis Ward Active</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Contextual Interaction Prompt */}
       <AnimatePresence>

@@ -35,31 +35,31 @@ const WORLD_NODES: MapNode[] = [
     name: 'Enchanted Express',
     chapter: 'Chapter III',
     description: 'Steam-powered rail journey winding through misty northern peaks.',
-    spawn: [0, 1.2, 0],
+    spawn: [0, 1.5, 16],
     coords: { x: '58%', y: '42%' },
   },
   {
     id: 'astralwick_castle',
     name: 'Astralwick Castle',
-    chapter: 'Chapters IV–VI',
-    description: 'The towering academy hub of libraries, potion labs, and shifting stairways.',
-    spawn: [0, 1.2, 0],
+    chapter: 'Chapters IV–V',
+    description: 'The towering academy hub of libraries, potion labs, flying grounds, and classes.',
+    spawn: [0, 1.2, 18],
     coords: { x: '75%', y: '28%' },
   },
   {
     id: 'forbidden_forest',
     name: 'Whispering Woods',
-    chapter: 'Chapter VII',
+    chapter: 'Chapter VI',
     description: 'Ancient luminous forest inhabited by wild magical creatures.',
-    spawn: [0, 1.2, 0],
+    spawn: [0, 1.2, 20],
     coords: { x: '84%', y: '60%' },
   },
   {
     id: 'underground_chambers',
     name: 'Sunken Vaults',
-    chapter: 'Chapters VIII–IX',
-    description: 'Enchanted chessboard trials and the legendary Philosopher\'s Relic chamber.',
-    spawn: [0, 1.2, 0],
+    chapter: 'Chapters VII–VIII',
+    description: 'Seven trials, enchanted chess, and the legendary Philosopher\'s Relic chamber.',
+    spawn: [0, 1.2, 26],
     coords: { x: '74%', y: '78%' },
   },
 ];
@@ -109,7 +109,7 @@ export const WorldMapPanel: React.FC = () => {
           {WORLD_NODES.map((node) => {
             const isUnlocked = unlockedZones.includes(node.id);
             const isCurrent = currentZone === node.id;
-            const playable = node.id === 'mysterious_home' || node.id === 'magical_market';
+            const playable = true;
 
             return (
               <button
@@ -143,10 +143,10 @@ export const WorldMapPanel: React.FC = () => {
         </div>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-          {WORLD_NODES.slice(0, 4).map((n) => {
+          {WORLD_NODES.map((n) => {
             const unlocked = unlockedZones.includes(n.id);
             const isCurrent = currentZone === n.id;
-            const playable = n.id === 'mysterious_home' || n.id === 'magical_market';
+            const playable = true;
             return (
               <div
                 key={n.id}

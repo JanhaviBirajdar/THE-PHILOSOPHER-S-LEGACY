@@ -242,7 +242,7 @@ export const MagicalMarketEnv: React.FC = () => {
       />
 
       {/* Cobblestone Street Floor */}
-      <RigidBody type="fixed" friction={0.8}>
+      <RigidBody type="fixed" colliders={false} friction={0.8}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[46, 56]} />
           <meshStandardMaterial color="#2a2d3d" roughness={0.92} />
@@ -525,6 +525,13 @@ export const MagicalMarketEnv: React.FC = () => {
               <meshStandardMaterial color="#1e293b" roughness={0.85} />
             </mesh>
           </RigidBody>
+
+          {/* Solid Collision Barrier While Archive Gate is Sealed */}
+          {!gateOpen && (
+            <RigidBody type="fixed" colliders={false}>
+              <CuboidCollider args={[1.9, 2.4, 0.3]} position={[0, 2.4, 0]} />
+            </RigidBody>
+          )}
 
           {/* Animated Sliding Runic Doors */}
           <mesh ref={leftDoorRef} position={[-0.92, 2.4, 0]} castShadow>

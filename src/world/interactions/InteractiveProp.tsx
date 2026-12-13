@@ -11,7 +11,7 @@ interface CollectibleItemProps {
   label: string;
   position: [number, number, number];
   color?: string;
-  kind?: 'shard' | 'book' | 'herb' | 'astrolabe';
+  kind?: 'shard' | 'book' | 'herb' | 'astrolabe' | 'key' | 'flask';
 }
 
 export const CollectibleItem: React.FC<CollectibleItemProps> = ({
@@ -78,6 +78,28 @@ export const CollectibleItem: React.FC<CollectibleItemProps> = ({
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.17, 0.025, 8, 20]} />
             <meshStandardMaterial color="#fbbf24" metalness={0.8} roughness={0.2} />
+          </mesh>
+        </group>
+      ) : kind === 'key' ? (
+        <group>
+          <mesh position={[0, 0.12, 0]}>
+            <torusGeometry args={[0.12, 0.03, 8, 16]} />
+            <meshStandardMaterial color="#fbbf24" metalness={0.85} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, -0.1, 0]}>
+            <boxGeometry args={[0.06, 0.24, 0.04]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.2} />
+          </mesh>
+        </group>
+      ) : kind === 'flask' ? (
+        <group>
+          <mesh>
+            <sphereGeometry args={[0.18, 12, 12]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.1} transparent opacity={0.85} />
+          </mesh>
+          <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.06, 0.08, 0.14, 10]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.3} />
           </mesh>
         </group>
       ) : (

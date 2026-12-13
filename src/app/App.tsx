@@ -12,6 +12,9 @@ import { WandShopModal } from '../ui/menus/WandShopModal';
 import { HowToPlayModal, PauseModal, SettingsModal } from '../ui/menus/PauseAndSettingsModal';
 import { MultiplayerLobbyModal } from '../ui/menus/MultiplayerLobbyModal';
 import { DemoCompleteModal } from '../ui/menus/DemoCompleteModal';
+import { PotionLabModal } from '../ui/potions/PotionLabModal';
+import { ChamberChessModal } from '../ui/menus/ChamberChessModal';
+import { GameCompleteModal } from '../ui/menus/GameCompleteModal';
 import { useGameStore } from '../core/game-state/useGameStore';
 import { SPELL_ORDER, inputManager } from '../core/engine/InputManager';
 
@@ -90,12 +93,15 @@ export const App: React.FC = () => {
         </>
       )}
       {screen === 'demo_complete' && <DemoCompleteModal />}
+      {screen === 'game_complete' && <GameCompleteModal />}
 
       {/* Modals */}
       {activePanel === 'inventory' && <InventoryPanel />}
       {activePanel === 'journal' && <JournalPanel />}
       {activePanel === 'map' && <WorldMapPanel />}
       {activePanel === 'wand_shop' && <WandShopModal />}
+      {activePanel === 'potion_lab' && <PotionLabModal />}
+      {activePanel === 'chamber_chess' && <ChamberChessModal />}
       {activePanel === 'pause' && <PauseModal />}
       {activePanel === 'settings' && <SettingsModal />}
       {activePanel === 'howto' && <HowToPlayModal />}

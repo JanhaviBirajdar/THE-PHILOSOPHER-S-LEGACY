@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SpellProjectileRequest, worldRegistry } from '../../core/engine/WorldRegistry';
+import { useGameStore } from '../../core/game-state/useGameStore';
 import { audioEngine } from '../../audio/AudioEngine';
 import { eventBus } from '../../core/event-system/EventBus';
 
@@ -19,9 +20,16 @@ interface ImpactBurst {
 }
 
 export const SpellProjectiles: React.FC = () => {
+  const currentZone = useGameStore((s) => s.currentZone);
   const projectilesRef = useRef<ActiveProjectile[]>([]);
   const burstsRef = useRef<ImpactBurst[]>([]);
   const [, forceRender] = useState(0);
+
+  useEffect(() => {
+    projectilesRef.current = [];
+    burstsRef.current = [];
+    forceRender((n) => n + 1);
+  }, [currentZone]);
 
   useEffect(() => {
     return worldRegistry.onProjectileSpawn((req) => {
